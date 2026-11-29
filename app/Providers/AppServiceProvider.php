@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -21,6 +24,36 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configurarPoliticaDeContrasenas();
+        $this->configurarNotificacionRestablecimiento();
+    }
+
+    /**
+     * Usa una vista Blade directa (sin depender de Markdown/CommonMark) y
+     * deja registrado el enlace con el token en storage/logs/laravel.log.
+     */
+    private function configurarNotificacionRestablecimiento(): void
+    {
+        ResetPassword::toMailUsing(function (object $notifiable, string $token): MailMessage {
+            $email = $notifiable->getEmailForPasswordReset();
+            $url = url(route('password.reset', [
+                'token' => $token,
+                'email' => $email,
+            ], false));
+
+            Log::info('Enlace de restablecimiento de contraseña generado', [
+                'email' => $email,
+                'token' => $token,
+                'url' => $url,
+            ]);
+
+            return (new MailMessage)
+                ->subject('Restablecer contraseña - ' . config('app.name', 'Mundo del Juguete'))
+                ->view('emails.reset-password', [
+                    'url' => $url,
+                    'token' => $token,
+                    'email' => $email,
+                ]);
+        });
     }
 
     /**

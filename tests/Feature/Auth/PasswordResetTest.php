@@ -73,4 +73,34 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_reset_password_generates_link_without_markdown_error_and_logs_url(): void
+    {
+        config(['mail.default' => 'log']);
+        $user = User::factory()->create(['estado' => User::ESTADO_ACTIVO]);
+
+        $response = $this->post('/forgot-password', ['email' => $user->email]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $user->email]);
+
+        $logPath = storage_path('logs/laravel.log');
+        $this->assertFileExists($logPath);
+        $tail = substr((string) file_get_contents($logPath), -8192);
+        $this->assertStringContainsString('/reset-password/', $tail);
+        $this->assertStringContainsString(urlencode($user->email), $tail);
+
+        preg_match('#/reset-password/([A-Za-z0-9]+)\?email=#', $tail, $matches);
+        $this->assertNotEmpty($matches[1] ?? null);
+
+        $resetResponse = $this->post('/reset-password', [
+            'token' => $matches[1],
+            'email' => $user->email,
+            'password' => 'ClaveSegura2026',
+            'password_confirmation' => 'ClaveSegura2026',
+        ]);
+
+        $resetResponse->assertSessionHasNoErrors()->assertRedirect(route('login'));
+        $this->assertTrue(Hash::check('ClaveSegura2026', $user->refresh()->password));
+    }
 }

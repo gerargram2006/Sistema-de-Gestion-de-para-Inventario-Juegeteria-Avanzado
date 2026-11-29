@@ -223,7 +223,7 @@ El seeder crea un usuario por cada rol (solo para entornos de desarrollo):
 | Cajero | `cajero@mundojuguete.pe` | `Caja123*` |
 | Encargado de almacén | `almacen@mundojuguete.pe` | `Almacen123*` |
 
-> No existe registro público: las cuentas nuevas las crea el administrador desde el módulo **Usuarios**.
+> No existe registro público: las cuentas nuevas las crea el administrador desde el módulfggito **Usuarios**.
 
 ### Pruebas Automatizadas
 

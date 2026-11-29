@@ -62,7 +62,8 @@
             </div>
         </div>
 
-        <table class="w-full text-left border-collapse text-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
             <thead>
                 <tr class="border-b-2 border-gray-200 text-gray-500 uppercase">
                     <th class="py-2">SKU</th>
@@ -92,6 +93,7 @@
                 </tr>
             </tfoot>
         </table>
+        </div>
 
         @if ($compra->observaciones || $compra->observaciones_recepcion)
             <div class="p-3 rounded-lg bg-amber-50/60 border border-amber-200 text-xs space-y-1">

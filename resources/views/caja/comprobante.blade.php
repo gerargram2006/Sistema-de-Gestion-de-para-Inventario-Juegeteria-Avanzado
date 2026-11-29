@@ -85,7 +85,7 @@
         </div>
 
         <!-- Tabla de Productos / Detalle -->
-        <div class="py-3 border-b border-dashed border-gray-300">
+        <div class="overflow-x-auto py-3 border-b border-dashed border-gray-300">
             <table class="w-full text-left">
                 <thead>
                     <tr class="text-[10px] uppercase font-bold text-gray-500 border-b border-gray-200">

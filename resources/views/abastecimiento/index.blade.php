@@ -84,7 +84,7 @@
         @if($errors->hasAny(['id_proveedor', 'items', 'items.*.id_producto', 'items.*.cantidad', 'items.*.precio_costo', 'autorizacion_extraordinaria']))
             x-init="$nextTick(() => $dispatch('open-modal', 'modal-crear-orden'))"
         @endif>
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
 
             <!-- Mensajes Flash -->
             @if (session('success'))

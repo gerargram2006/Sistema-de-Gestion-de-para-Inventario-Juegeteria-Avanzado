@@ -23,7 +23,7 @@
     </x-slot>
 
     <div class="py-6" x-data="posApp()">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
             <!-- Mensajes Flash -->
             @if (session('success'))
@@ -80,12 +80,12 @@
                     </div>
 
                     <!-- Cuadrícula de Productos -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[640px] overflow-y-auto pr-1">
+                    <div class="grid grid-cols-2 gap-3 sm:gap-4 max-h-[640px] overflow-y-auto pr-1">
                         <template x-for="prod in filteredProducts" :key="prod.id_producto">
-                            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                            <div class="bg-white rounded-xl border border-gray-200 p-3 sm:p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
                                 <div>
                                     <!-- Foto del juguete (public/images/productos/{SKU}.jpg) -->
-                                    <div class="h-32 mb-3 rounded-lg overflow-hidden bg-white border border-gray-100 p-2 flex items-center justify-center">
+                                    <div class="h-24 sm:h-32 mb-3 rounded-lg overflow-hidden bg-white border border-gray-100 p-2 flex items-center justify-center">
                                         <template x-if="prod.imagen_url">
                                             <img :src="prod.imagen_url" :alt="prod.nombre" loading="lazy" class="w-full h-full object-contain">
                                         </template>
@@ -96,7 +96,7 @@
                                             </div>
                                         </template>
                                     </div>
-                                    <div class="flex items-start justify-between gap-2 mb-2">
+                                    <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
                                         <span class="text-[10px] font-mono px-2 py-0.5 bg-gray-100 text-gray-600 rounded font-bold" x-text="prod.sku"></span>
                                         <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold"
                                             :class="prod.stock_actual <= prod.stock_minimo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
@@ -107,13 +107,13 @@
                                     <p class="text-xs text-gray-500 mt-0.5" x-text="prod.categoria ? prod.categoria.nombre : 'General'"></p>
                                 </div>
 
-                                <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
-                                    <div class="text-base font-extrabold text-indigo-600">
+                                <div class="mt-3 pt-3 border-t border-gray-100 flex flex-col gap-2 sm:mt-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="text-sm sm:text-base font-extrabold text-indigo-600">
                                         S/ <span x-text="parseFloat(prod.precio).toFixed(2)"></span>
                                     </div>
                                     <button type="button" @click="addToCart(prod)"
                                         :disabled="prod.stock_actual <= 0"
-                                        class="inline-flex items-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                                        class="inline-flex w-full items-center justify-center px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg shadow-sm transition sm:w-auto">
                                         + Agregar
                                     </button>
                                 </div>

@@ -11,7 +11,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             <!-- Mensajes Flash de Éxito o Error -->
             @if (session('success'))
@@ -82,29 +82,31 @@
                             </div>
                         </div>
 
-                        <table class="w-full text-left text-sm">
-                            <thead>
-                                <tr class="bg-gray-50/75 border-b border-gray-200 text-xs uppercase font-semibold text-gray-500 tracking-wider">
-                                    <th class="py-3 px-4">Juguete</th>
-                                    <th class="py-3 px-4 text-center">Vendidas</th>
-                                    <th class="py-3 px-4 text-center">Por devolver</th>
-                                    <th class="py-3 px-4 text-right">Precio unit.</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-200">
-                                @foreach ($devolvibles as $detalle)
-                                    <tr>
-                                        <td class="py-3 px-4">
-                                            <div class="font-semibold text-gray-900">{{ $detalle->producto->nombre ?? 'Producto eliminado' }}</div>
-                                            <div class="text-xs font-mono text-gray-500">{{ $detalle->producto->sku ?? '' }}</div>
-                                        </td>
-                                        <td class="py-3 px-4 text-center">{{ $detalle->cantidad }}</td>
-                                        <td class="py-3 px-4 text-center font-bold {{ $detalle->por_devolver > 0 ? 'text-gray-900' : 'text-gray-400' }}">{{ $detalle->por_devolver }}</td>
-                                        <td class="py-3 px-4 text-right">S/ {{ number_format($detalle->precio_unit, 2) }}</td>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-gray-50/75 border-b border-gray-200 text-xs uppercase font-semibold text-gray-500 tracking-wider">
+                                        <th class="py-3 px-4">Juguete</th>
+                                        <th class="py-3 px-4 text-center">Vendidas</th>
+                                        <th class="py-3 px-4 text-center">Por devolver</th>
+                                        <th class="py-3 px-4 text-right">Precio unit.</th>
                                     </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200">
+                                    @foreach ($devolvibles as $detalle)
+                                        <tr>
+                                            <td class="py-3 px-4">
+                                                <div class="font-semibold text-gray-900">{{ $detalle->producto->nombre ?? 'Producto eliminado' }}</div>
+                                                <div class="text-xs font-mono text-gray-500">{{ $detalle->producto->sku ?? '' }}</div>
+                                            </td>
+                                            <td class="py-3 px-4 text-center">{{ $detalle->cantidad }}</td>
+                                            <td class="py-3 px-4 text-center font-bold {{ $detalle->por_devolver > 0 ? 'text-gray-900' : 'text-gray-400' }}">{{ $detalle->por_devolver }}</td>
+                                            <td class="py-3 px-4 text-right">S/ {{ number_format($detalle->precio_unit, 2) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Formulario de devolución -->

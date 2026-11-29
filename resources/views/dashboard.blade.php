@@ -1,17 +1,17 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex justify-between items-center">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="font-bold text-2xl text-gray-800 leading-tight">
+                <h2 class="text-xl font-bold leading-tight text-gray-800 sm:text-2xl">
                     {{ __('Panel de Control — Mundo del Juguete') }}
                 </h2>
-                <p class="text-sm text-gray-500 mt-1">
+                <p class="mt-1 text-sm text-gray-500">
                     Sesión iniciada como: <span class="font-semibold text-gray-700">{{ Auth::user()->name }}</span>
-                    (<span class="capitalize text-indigo-600 font-medium">{{ Auth::user()->rol }}</span>)
+                    (<span class="font-medium capitalize text-indigo-600">{{ Auth::user()->rol }}</span>)
                 </p>
             </div>
 
-            <div class="flex space-x-2">
+            <div class="flex flex-wrap gap-2">
                 @if(Auth::user()->tieneRol('vendedor', 'administrador'))
                     <a href="{{ route('ventas.pos') }}" class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-lg font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 active:bg-indigo-900 transition ease-in-out duration-150 shadow-sm">
                         <x-icon name="shopping-cart" class="w-4 h-4 inline-block align-[-2px] me-1" />Nueva Venta POS
@@ -28,7 +28,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             <!-- Alerta RN-01: Órdenes de compra retrasadas (> 72 horas sin recepción) -->
             @if(($ordenesRetrasadas ?? 0) > 0 && Auth::user()->tieneRol('administrador', 'almacenero'))
@@ -77,7 +77,7 @@
             @endif
 
             <!-- Tarjetas KPI -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
                 <!-- Total Juguetes -->
                 <div class="bg-white p-6 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between">
                     <div>

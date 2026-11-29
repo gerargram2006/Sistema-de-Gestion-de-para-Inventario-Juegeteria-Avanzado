@@ -87,7 +87,7 @@
                 </div>
 
                 <!-- Detalle de Artículos -->
-                <div class="p-6">
+                <div class="overflow-x-auto p-6">
                     <table class="w-full text-xs text-left">
                         <thead>
                             <tr class="border-b border-gray-200 text-gray-400 uppercase font-semibold">

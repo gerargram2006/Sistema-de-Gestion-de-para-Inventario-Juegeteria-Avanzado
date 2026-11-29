@@ -118,7 +118,7 @@
                         @else
                             <p class="text-xs text-gray-500 mb-4">Verifique el estado del juguete antes de resolver.</p>
 
-                            <form method="POST" action="{{ route('devoluciones.store', $venta) }}" class="space-y-4" x-data="{ decision: '{{ old('decision', $fueraDePlazo ? 'rechazar' : 'aprobar') }}' }">
+                            <form method="POST" action="{{ route('devoluciones.store', $venta) }}" class="space-y-4" x-data="{ decision: '{{ old('decision', $fueraDePlazo ? 'rechazar' : 'aprobar') }}', tipo: '{{ old('tipo', 'devolucion') }}' }">
                                 @csrf
 
                                 <div>
@@ -139,7 +139,7 @@
                                     </div>
                                     <div>
                                         <x-input-label for="tipo" :value="__('Solicitud')" />
-                                        <select id="tipo" name="tipo" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                                        <select id="tipo" name="tipo" x-model="tipo" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500">
                                             <option value="devolucion" @selected(old('tipo') === 'devolucion')>Devolución</option>
                                             <option value="cambio" @selected(old('tipo') === 'cambio')>Cambio</option>
                                         </select>
@@ -161,12 +161,21 @@
                                     @endif
                                 </div>
 
+                                <div x-show="tipo === 'devolucion' && decision === 'aprobar'" x-cloak>
+                                    <x-input-label for="condicion" :value="__('Estado del juguete')" />
+                                    <select id="condicion" name="condicion" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                                        <option value="bueno" @selected(old('condicion', 'bueno') === 'bueno')>Buen estado</option>
+                                        <option value="danado" @selected(old('condicion') === 'danado')>Dañado</option>
+                                    </select>
+                                    <x-input-error :messages="$errors->get('condicion')" class="mt-2" />
+                                </div>
+
                                 <div>
                                     <x-input-label for="motivo" :value="__('Motivo')" />
-                                    <textarea id="motivo" name="motivo" rows="2" maxlength="255"
+                                    <textarea id="motivo" name="motivo" rows="2" minlength="5" maxlength="255" required
                                         placeholder="Ej: juguete con falla de fábrica / daños por mal uso"
-                                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500"
-                                        :required="decision === 'rechazar'">{{ old('motivo') }}</textarea>
+                                        class="mt-1 block w-full border-gray-300 rounded-md shadow-sm text-sm focus:ring-indigo-500 focus:border-indigo-500">{{ old('motivo') }}</textarea>
+                                    <x-input-error :messages="$errors->get('motivo')" class="mt-2" />
                                 </div>
 
                                 <x-primary-button class="w-full justify-center">Registrar</x-primary-button>
@@ -190,6 +199,7 @@
                                 <th class="py-3 px-4">Juguete</th>
                                 <th class="py-3 px-4 text-center">Cant.</th>
                                 <th class="py-3 px-4">Tipo</th>
+                                <th class="py-3 px-4">Condición</th>
                                 <th class="py-3 px-4">Estado</th>
                                 <th class="py-3 px-4">Motivo</th>
                                 <th class="py-3 px-4">Atendió</th>
@@ -204,6 +214,7 @@
                                     <td class="py-3 px-4">{{ $devolucion->producto->nombre ?? '—' }}</td>
                                     <td class="py-3 px-4 text-center">{{ $devolucion->cantidad }}</td>
                                     <td class="py-3 px-4">{{ $devolucion->tipo === 'cambio' ? 'Cambio' : 'Devolución' }}</td>
+                                    <td class="py-3 px-4">{{ $devolucion->condicion === 'danado' ? 'Dañado' : 'Buen estado' }}</td>
                                     <td class="py-3 px-4">
                                         <span class="px-2.5 py-1 text-xs font-semibold rounded-full
                                             {{ $devolucion->fueAprobada() ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
@@ -228,7 +239,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="9" class="py-10 text-center text-gray-500 text-sm">Aún no se registran devoluciones ni cambios.</td>
+                                    <td colspan="10" class="py-10 text-center text-gray-500 text-sm">Aún no se registran devoluciones ni cambios.</td>
                                 </tr>
                             @endforelse
                         </tbody>

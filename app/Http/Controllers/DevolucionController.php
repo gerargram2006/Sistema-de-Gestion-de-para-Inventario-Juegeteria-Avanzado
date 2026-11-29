@@ -62,17 +62,22 @@ class DevolucionController extends Controller
             'cantidad' => ['required', 'integer', 'min:1', 'max:10000'],
             'tipo' => ['required', Rule::in([Devolucion::TIPO_DEVOLUCION, Devolucion::TIPO_CAMBIO])],
             'decision' => ['required', Rule::in(['aprobar', 'rechazar'])],
-            'motivo' => ['nullable', 'string', 'max:255', 'required_if:decision,rechazar'],
+            'motivo' => ['required', 'string', 'min:5', 'max:255'],
+            'condicion' => 'required_if:tipo,devolucion|in:bueno,danado',
         ], [
-            'motivo.required_if' => 'Indique el motivo del rechazo (por ejemplo, daños por mal uso).',
+            'motivo.required' => 'Indique el motivo de la solicitud.',
+            'motivo.min' => 'El motivo debe tener al menos 5 caracteres.',
         ]);
 
         $aprobar = $validated['decision'] === 'aprobar';
+        $condicion = $validated['tipo'] === Devolucion::TIPO_DEVOLUCION
+            ? $validated['condicion']
+            : 'bueno';
 
         $precioUnitarioDetalle = null;
 
         try {
-            $devolucion = DB::transaction(function () use ($venta, $validated, $aprobar, $request, &$precioUnitarioDetalle) {
+            $devolucion = DB::transaction(function () use ($venta, $validated, $aprobar, $condicion, $request, &$precioUnitarioDetalle) {
                 $ventaBloqueada = Venta::whereKey($venta->id_venta)->lockForUpdate()->firstOrFail();
 
                 if ($ventaBloqueada->estado !== 'pagada') {
@@ -80,7 +85,7 @@ class DevolucionController extends Controller
                 }
 
                 if ($aprobar && $ventaBloqueada->fecha->lt(now()->subDays(Devolucion::PLAZO_DIAS))) {
-                    throw new \DomainException('La venta superó el plazo de ' . Devolucion::PLAZO_DIAS . ' días para devoluciones y cambios (RF-19).');
+                    throw new \DomainException('La venta superó el plazo de '.Devolucion::PLAZO_DIAS.' días para devoluciones y cambios (RF-19).');
                 }
 
                 $detalle = $ventaBloqueada->detalles()->where('id_producto', $validated['id_producto'])->first();
@@ -107,6 +112,7 @@ class DevolucionController extends Controller
                     if ($validated['tipo'] === Devolucion::TIPO_DEVOLUCION) {
                         // El juguete vuelve al inventario y se reembolsa el dinero
                         $producto->incrementarStock($validated['cantidad']);
+                        $stockDespuesDevolucion = $producto->stock_actual;
                         $estado = Devolucion::ESTADO_REEMBOLSADA;
 
                         MovimientoInventario::registrar(
@@ -114,11 +120,28 @@ class DevolucionController extends Controller
                             MovimientoInventario::TIPO_ENTRADA_DEVOLUCION,
                             $validated['cantidad'],
                             $stockAnterior,
-                            $producto->stock_actual,
+                            $stockDespuesDevolucion,
                             $ventaBloqueada->nro_comprob ?? $ventaBloqueada->codigo_venta,
-                            $validated['motivo'] ?? 'Reingreso por devolución de venta',
+                            $validated['motivo'],
                             $request->user()->id,
                         );
+
+                        if ($condicion === 'danado') {
+                            if (! $producto->descontarStock($validated['cantidad'])) {
+                                throw new \DomainException("No se pudo retirar del inventario el juguete dañado '{$producto->nombre}'.");
+                            }
+
+                            MovimientoInventario::registrar(
+                                $producto,
+                                MovimientoInventario::TIPO_MERMA,
+                                $validated['cantidad'],
+                                $stockDespuesDevolucion,
+                                $producto->stock_actual,
+                                $ventaBloqueada->nro_comprob ?? $ventaBloqueada->codigo_venta,
+                                mb_substr('Merma por devolución dañada: '.$validated['motivo'], 0, 255),
+                                $request->user()->id,
+                            );
+                        }
                     } else {
                         // Cambio por otra unidad del mismo juguete: sale una unidad nueva del stock
                         if (! $producto->descontarStock($validated['cantidad'])) {
@@ -133,7 +156,7 @@ class DevolucionController extends Controller
                             $stockAnterior,
                             $producto->stock_actual,
                             $ventaBloqueada->nro_comprob ?? $ventaBloqueada->codigo_venta,
-                            $validated['motivo'] ?? 'Salida por cambio de producto en garantía',
+                            $validated['motivo'],
                             $request->user()->id,
                         );
                     }
@@ -145,7 +168,8 @@ class DevolucionController extends Controller
                     'id_usuario' => $request->user()->id,
                     'tipo' => $validated['tipo'],
                     'cantidad' => $validated['cantidad'],
-                    'motivo' => $validated['motivo'] ?? null,
+                    'motivo' => $validated['motivo'],
+                    'condicion' => $condicion,
                     'fecha' => now(),
                     'estado' => $estado,
                 ]);
@@ -174,9 +198,9 @@ class DevolucionController extends Controller
 
         $mensaje = match ($devolucion->estado) {
             Devolucion::ESTADO_REEMBOLSADA => 'Devolución registrada. Reembolsar al cliente S/ '
-                . number_format($montoReembolso, 2)
-                . '. El juguete regresó al inventario.',
-            Devolucion::ESTADO_CAMBIADA => 'Cambio registrado. Entregue al cliente ' . $devolucion->cantidad . ' unidad(es) nueva(s); el stock fue actualizado.',
+                .number_format($montoReembolso, 2)
+                .'. El juguete regresó al inventario.',
+            Devolucion::ESTADO_CAMBIADA => 'Cambio registrado. Entregue al cliente '.$devolucion->cantidad.' unidad(es) nueva(s); el stock fue actualizado.',
             default => 'Solicitud rechazada y registrada con su motivo. El inventario no se modificó.',
         };
 

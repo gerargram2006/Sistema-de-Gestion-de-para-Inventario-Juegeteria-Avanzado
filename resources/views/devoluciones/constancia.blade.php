@@ -65,6 +65,10 @@
                 <span class="text-gray-500">Resolución:</span>
                 <span class="font-bold uppercase text-emerald-700">{{ $devolucion->estado }}</span>
             </div>
+            <div class="flex justify-between">
+                <span class="text-gray-500">Estado del juguete:</span>
+                <span class="font-bold">{{ $devolucion->condicion === 'danado' ? 'Dañado' : 'Buen estado' }}</span>
+            </div>
         </div>
 
         <div class="py-3 border-b border-dashed border-gray-300 space-y-2 text-[11px]">

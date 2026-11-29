@@ -141,6 +141,7 @@ class ControlInventarioTest extends TestCase
             'tipo' => 'devolucion',
             'decision' => 'aprobar',
             'motivo' => 'Pieza faltante',
+            'condicion' => 'bueno',
         ]);
 
         $this->assertDatabaseHas('movimientos_inventario', [

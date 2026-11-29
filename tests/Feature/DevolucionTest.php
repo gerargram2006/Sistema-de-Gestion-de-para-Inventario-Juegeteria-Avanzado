@@ -77,10 +77,10 @@ class DevolucionTest extends TestCase
     {
         $venta = $this->ventaPagada();
 
-        $this->actingAs($this->cajero)->get('/devoluciones?buscar=' . $venta->codigo_venta)
+        $this->actingAs($this->cajero)->get('/devoluciones?buscar='.$venta->codigo_venta)
             ->assertOk()->assertSee('Auto a Control Remoto');
 
-        $this->actingAs($this->cajero)->get('/devoluciones?buscar=' . $venta->nro_comprob)
+        $this->actingAs($this->cajero)->get('/devoluciones?buscar='.$venta->nro_comprob)
             ->assertOk()->assertSee($venta->codigo_venta);
     }
 
@@ -88,7 +88,11 @@ class DevolucionTest extends TestCase
     {
         $venta = $this->ventaPagada();
 
-        $this->registrar($venta, ['cantidad' => 2])->assertSessionHasNoErrors();
+        $this->registrar($venta, [
+            'cantidad' => 2,
+            'motivo' => 'Falla de fábrica',
+            'condicion' => 'bueno',
+        ])->assertSessionHasNoErrors();
 
         $this->assertSame(9, $this->producto->fresh()->stock_actual);
         $this->assertDatabaseHas('devoluciones', [
@@ -96,8 +100,79 @@ class DevolucionTest extends TestCase
             'cantidad' => 2,
             'estado' => Devolucion::ESTADO_REEMBOLSADA,
             'id_usuario' => $this->cajero->id,
+            'condicion' => 'bueno',
         ]);
         $this->assertSame('pagada', $venta->fresh()->estado);
+    }
+
+    public function test_devolucion_aprobada_sin_motivo_es_rechazada_por_validacion(): void
+    {
+        $venta = $this->ventaPagada();
+
+        $this->registrar($venta, ['condicion' => 'bueno'])
+            ->assertSessionHasErrors('motivo');
+        $this->registrar($venta, ['condicion' => 'bueno', 'motivo' => 'roto'])
+            ->assertSessionHasErrors('motivo');
+
+        $this->assertSame(7, $this->producto->fresh()->stock_actual);
+        $this->assertDatabaseCount('devoluciones', 0);
+    }
+
+    public function test_devolucion_danada_deja_stock_igual_y_registra_entrada_y_merma(): void
+    {
+        $venta = $this->ventaPagada();
+        $stockAntes = $this->producto->fresh()->stock_actual;
+
+        $this->registrar($venta, [
+            'motivo' => 'Piezas rotas al recibir',
+            'condicion' => 'danado',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame($stockAntes, $this->producto->fresh()->stock_actual);
+        $this->assertDatabaseHas('devoluciones', [
+            'id_venta' => $venta->id_venta,
+            'condicion' => 'danado',
+            'motivo' => 'Piezas rotas al recibir',
+        ]);
+        $this->assertDatabaseHas('movimientos_inventario', [
+            'id_producto' => $this->producto->id_producto,
+            'tipo' => 'entrada_devolucion',
+            'cantidad' => 1,
+            'stock_anterior' => $stockAntes,
+            'stock_nuevo' => $stockAntes + 1,
+        ]);
+        $this->assertDatabaseHas('movimientos_inventario', [
+            'id_producto' => $this->producto->id_producto,
+            'tipo' => 'merma',
+            'cantidad' => 1,
+            'stock_anterior' => $stockAntes + 1,
+            'stock_nuevo' => $stockAntes,
+        ]);
+        $this->assertDatabaseCount('movimientos_inventario', 3);
+
+        $this->actingAs($this->cajero)
+            ->get('/devoluciones?buscar='.$venta->codigo_venta)
+            ->assertOk()
+            ->assertSee('Dañado');
+        $devolucion = Devolucion::firstOrFail();
+        $this->get(route('devoluciones.constancia', $devolucion))
+            ->assertOk()
+            ->assertSee('Estado del juguete:')
+            ->assertSee('Dañado');
+
+        $administrador = User::factory()->rol(User::ROL_ADMINISTRADOR)->create();
+        $this->actingAs($administrador)
+            ->get('/control-inventario')
+            ->assertOk()
+            ->assertViewHas('totalMermas', 1);
+    }
+
+    public function test_devolucion_debe_indicar_condicion(): void
+    {
+        $venta = $this->ventaPagada();
+
+        $this->registrar($venta, ['motivo' => 'Falla de fábrica'])
+            ->assertSessionHasErrors('condicion');
     }
 
     public function test_el_cambio_entrega_una_unidad_nueva_del_stock(): void
@@ -109,15 +184,21 @@ class DevolucionTest extends TestCase
 
         // La unidad defectuosa no vuelve a la venta; se entrega otra: 7 - 1
         $this->assertSame(6, $this->producto->fresh()->stock_actual);
-        $this->assertDatabaseHas('devoluciones', ['estado' => Devolucion::ESTADO_CAMBIADA]);
+        $this->assertDatabaseHas('devoluciones', [
+            'estado' => Devolucion::ESTADO_CAMBIADA,
+            'condicion' => 'bueno',
+        ]);
+        $this->assertDatabaseHas('movimientos_inventario', ['tipo' => 'salida_cambio', 'cantidad' => 1]);
+        $this->assertDatabaseMissing('movimientos_inventario', ['tipo' => 'entrada_devolucion']);
     }
 
     public function test_no_se_puede_devolver_mas_de_lo_vendido(): void
     {
         $venta = $this->ventaPagada();
 
-        $this->registrar($venta, ['cantidad' => 2])->assertSessionHasNoErrors();
-        $this->registrar($venta, ['cantidad' => 2])->assertSessionHasErrors('error');
+        $datos = ['cantidad' => 2, 'motivo' => 'Falla de fábrica', 'condicion' => 'bueno'];
+        $this->registrar($venta, $datos)->assertSessionHasNoErrors();
+        $this->registrar($venta, $datos)->assertSessionHasErrors('error');
 
         $this->assertSame(9, $this->producto->fresh()->stock_actual);
     }
@@ -126,7 +207,11 @@ class DevolucionTest extends TestCase
     {
         $venta = $this->ventaPagada();
 
-        $this->registrar($venta, ['cantidad' => 3])->assertSessionHasNoErrors();
+        $this->registrar($venta, [
+            'cantidad' => 3,
+            'motivo' => 'Falla de fábrica',
+            'condicion' => 'bueno',
+        ])->assertSessionHasNoErrors();
 
         $this->assertSame('devuelta', $venta->fresh()->estado);
         $this->assertSame(10, $this->producto->fresh()->stock_actual);
@@ -137,12 +222,21 @@ class DevolucionTest extends TestCase
         $venta = $this->ventaPagada();
         $venta->update(['fecha' => now()->subDays(Devolucion::PLAZO_DIAS + 1)]);
 
-        $this->registrar($venta, [])->assertSessionHasErrors('error');
+        $this->registrar($venta, [
+            'motivo' => 'Devolución fuera de plazo',
+            'condicion' => 'bueno',
+        ])->assertSessionHasErrors('error');
         $this->assertSame(7, $this->producto->fresh()->stock_actual);
 
-        // El rechazo exige motivo y no modifica el inventario
-        $this->registrar($venta, ['decision' => 'rechazar'])->assertSessionHasErrors('motivo');
-        $this->registrar($venta, ['decision' => 'rechazar', 'motivo' => 'Fuera de plazo'])->assertSessionHasNoErrors();
+        $this->registrar($venta, [
+            'decision' => 'rechazar',
+            'condicion' => 'bueno',
+        ])->assertSessionHasErrors('motivo');
+        $this->registrar($venta, [
+            'decision' => 'rechazar',
+            'motivo' => 'Fuera de plazo',
+            'condicion' => 'bueno',
+        ])->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('devoluciones', ['estado' => Devolucion::ESTADO_RECHAZADA, 'motivo' => 'Fuera de plazo']);
         $this->assertSame(7, $this->producto->fresh()->stock_actual);
@@ -158,7 +252,10 @@ class DevolucionTest extends TestCase
             'items' => [['id_producto' => $this->producto->id_producto, 'cantidad' => 1]],
         ]);
 
-        $this->registrar(Venta::first(), [])->assertSessionHasErrors('error');
+        $this->registrar(Venta::first(), [
+            'motivo' => 'Devolución solicitada',
+            'condicion' => 'bueno',
+        ])->assertSessionHasErrors('error');
         $this->assertDatabaseCount('devoluciones', 0);
     }
 

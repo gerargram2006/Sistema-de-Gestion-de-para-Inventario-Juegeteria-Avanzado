@@ -14,10 +14,13 @@ class Devolucion extends Model
     use HasFactory;
 
     public const TIPO_DEVOLUCION = 'devolucion';
+
     public const TIPO_CAMBIO = 'cambio';
 
     public const ESTADO_REEMBOLSADA = 'reembolso realizado';
+
     public const ESTADO_CAMBIADA = 'cambio realizado';
+
     public const ESTADO_RECHAZADA = 'rechazada';
 
     /**
@@ -26,6 +29,7 @@ class Devolucion extends Model
     public const PLAZO_DIAS = 7;
 
     protected $table = 'devoluciones';
+
     protected $primaryKey = 'id_devolucion';
 
     protected $fillable = [
@@ -35,6 +39,7 @@ class Devolucion extends Model
         'tipo',
         'cantidad',
         'motivo',
+        'condicion',
         'fecha',
         'estado',
     ];

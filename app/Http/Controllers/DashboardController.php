@@ -12,7 +12,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        // Consolidar métricas de productos en una sola consulta SQL
+        // Optimizacion SQL: consolida 3 metricas de productos en 1 sola consulta agregada
         $productoStats = Producto::selectRaw('
             COUNT(*) as total_productos,
             COALESCE(SUM(stock_actual), 0) as stock_total,
@@ -23,7 +23,7 @@ class DashboardController extends Controller
         $stockTotal = (int) ($productoStats->stock_total ?? 0);
         $productosCriticos = (int) ($productoStats->productos_criticos ?? 0);
 
-        // Consolidar métricas de ventas en una sola consulta SQL
+        // Optimizacion SQL: consolida pendientes y ventas del dia en 1 sola consulta
         $hoy = today()->toDateString();
         $ventaStats = Venta::selectRaw("
             COALESCE(SUM(CASE WHEN estado = 'pendiente' THEN 1 ELSE 0 END), 0) as ventas_pendientes,

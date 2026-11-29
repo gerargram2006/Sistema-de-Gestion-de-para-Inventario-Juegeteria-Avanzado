@@ -18,22 +18,19 @@ class SecurityHeaders
     {
         $response = $next($request);
 
-        // El sistema no debe poder incrustarse en un iframe de otro sitio
-        // (evita el robo de clics sobre el POS o la caja).
+        // 1) Anti-clickjacking en mostrador: impide incrustar el POS/Caja en un iframe ajeno
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
 
-        // El navegador respeta el tipo declarado y no "adivina" otro.
+        // 2) Anti-MIME sniffing: obliga al navegador a respetar el Content-Type declarado
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
-        // No se filtra la URL interna (con identificadores de venta o cliente)
-        // al salir hacia otro sitio.
+        // 3) Privacidad de URL: no filtra rutas ni IDs internos al navegar fuera
         $response->headers->set('Referrer-Policy', 'same-origin');
 
-        // La aplicacion no necesita camara, microfono ni ubicacion.
+        // 4) Bloqueo de hardware innecesario: deshabilita camara, microfono y GPS
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-        // Las pantallas con datos de ventas y clientes no quedan en la cache
-        // del navegador: al cerrar sesion, el boton "atras" no las muestra.
+        // 5) Anti-cache autenticado: al cerrar sesion, el boton "Atras" no muestra ventas ni clientes
         if ($request->user()) {
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
         }

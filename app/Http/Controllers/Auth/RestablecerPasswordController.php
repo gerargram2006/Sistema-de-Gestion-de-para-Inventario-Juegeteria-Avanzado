@@ -53,6 +53,7 @@ class RestablecerPasswordController extends Controller
             'token.required' => 'Escriba el código que le entregó el administrador.',
         ]);
 
+        // Rate limiter: maximo 5 intentos por minuto por IP para frenar fuerza bruta
         $this->verificarIntentos($request);
 
         $identificador = Str::lower(trim($validated['usuario']));
@@ -80,6 +81,7 @@ class RestablecerPasswordController extends Controller
             ]);
         }
 
+        // Transaccion atomica: actualiza clave, invalida token usado y cierra sesiones previas
         DB::transaction(function () use ($usuario, $token, $validated) {
             $usuario->forceFill([
                 'password' => Hash::make($validated['password']),

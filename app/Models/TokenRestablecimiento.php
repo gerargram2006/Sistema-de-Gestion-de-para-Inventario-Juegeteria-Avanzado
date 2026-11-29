@@ -66,9 +66,10 @@ class TokenRestablecimiento extends Model
         }
 
         DB::transaction(function () use ($usuario, $administrador, $codigo) {
-            // Un token nuevo deja sin efecto los anteriores de la misma cuenta
+            // Un token nuevo anula de inmediato los anteriores de esa misma cuenta
             self::where('id_usuario', $usuario->id)->whereNull('usado_en')->update(['usado_en' => now()]);
 
+            // En MySQL solo se persiste el hash bcrypt del codigo (nunca texto plano) con vigencia de 30 min
             self::create([
                 'id_usuario' => $usuario->id,
                 'id_admin' => $administrador->id,

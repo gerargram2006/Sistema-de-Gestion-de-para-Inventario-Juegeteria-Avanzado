@@ -44,7 +44,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
     });
 
-    // Control de Inventario, Kardex, Auditorías y Mermas (CUS-05 / RF-12 a RF-16 / RN-04) - Solo Administrador
+    // Control de Inventario, Kardex, Auditorías y Mermas (CUS-05 / RF-12 a RF-16 / RN-04)
+    // Protegido en servidor: solo el rol 'administrador' puede acceder
     Route::middleware('role:administrador')->prefix('control-inventario')->name('control-inventario.')->group(function () {
         Route::get('/', [ControlInventarioController::class, 'index'])->name('index');
         Route::post('/ajuste', [ControlInventarioController::class, 'registrarAjuste'])->name('ajuste');
@@ -86,7 +87,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{devolucion}/constancia', [DevolucionController::class, 'constancia'])->name('constancia');
     });
 
-    // Gestión de Usuarios y Roles (reemplaza al registro público) - Solo Administrador
+    // Gestión de Usuarios y Roles (reemplaza al registro público)
+    // Protegido en servidor: exclusivo para el rol 'administrador'
     Route::middleware('role:administrador')->prefix('usuarios')->name('usuarios.')->group(function () {
         Route::get('/', [UsuarioController::class, 'index'])->name('index');
         Route::post('/', [UsuarioController::class, 'store'])->name('store');

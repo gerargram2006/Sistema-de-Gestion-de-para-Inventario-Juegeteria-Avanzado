@@ -14,6 +14,7 @@ class MovimientoInventario extends Model
 {
     use HasFactory;
 
+    // Constantes de tipos de movimiento trazables en el Kardex
     public const TIPO_INVENTARIO_INICIAL = 'inventario_inicial';
 
     public const TIPO_ENTRADA_COMPRA = 'entrada_compra';
@@ -74,6 +75,10 @@ class MovimientoInventario extends Model
         ];
     }
 
+    /**
+     * Asienta un movimiento en el Kardex guardando stock anterior, stock nuevo,
+     * documento de referencia, motivo y usuario responsable (ningun stock cambia sin rastro).
+     */
     public static function registrar(
         Producto $producto,
         string $tipo,

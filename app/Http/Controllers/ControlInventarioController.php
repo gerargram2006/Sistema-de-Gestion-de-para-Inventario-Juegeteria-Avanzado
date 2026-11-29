@@ -54,7 +54,7 @@ class ControlInventarioController extends Controller
             ->orderBy('nombre')
             ->get();
 
-        // RN-04: juguetes activos con stock > 0 sin ventas cobradas en los ultimos 6 meses
+        // RN-04: Baja rotacion -> juguetes activos con stock > 0 y cero ventas pagadas en 6 meses
         $fechaCorte = now()->subMonths(6);
         $bajaRotacion = Producto::with('categoria:id_categoria,nombre')
             ->select(['id_producto', 'id_categoria', 'sku', 'nombre', 'precio', 'stock_actual', 'stock_minimo', 'estado', 'created_at'])
@@ -106,6 +106,7 @@ class ControlInventarioController extends Controller
      */
     private function obtenerReportePeriodo(string $fechaInicio, string $fechaFin, ?int $idCategoria): array
     {
+        // En MySQL/MariaDB ejecuta el Stored Procedure nativo; en SQLite (tests) usa Eloquent equivalente
         if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             $fila = DB::select('CALL sp_reporte_mensual_tienda(?, ?, ?)', [$fechaInicio, $fechaFin, $idCategoria])[0] ?? null;
 
@@ -171,6 +172,7 @@ class ControlInventarioController extends Controller
 
         try {
             $mensaje = DB::transaction(function () use ($validated, $request) {
+                // Bloqueo pesimista (SELECT ... FOR UPDATE): evita condiciones de carrera con Caja
                 $producto = Producto::lockForUpdate()->findOrFail($validated['id_producto']);
                 $stockAnterior = $producto->stock_actual;
 
@@ -267,6 +269,7 @@ class ControlInventarioController extends Controller
         $movimientos = $query->latest('fecha')->latest('id_movimiento')->get();
         $nombreArchivo = 'kardex-mundo-juguete-' . now()->format('Ymd-His') . '.csv';
 
+        // Descarga en streaming con BOM UTF-8 (\xEF\xBB\xBF) para que Excel abra acentos y "ñ" sin errores
         return response()->streamDownload(function () use ($movimientos) {
             $salida = fopen('php://output', 'w');
             // BOM UTF-8 para que Excel abra acentos y eñes correctamente

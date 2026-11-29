@@ -30,12 +30,12 @@ class CheckRole
             return $next($request);
         }
 
-        // Verificar si el usuario tiene alguno de los roles permitidos
+        // Valida autorizacion RBAC en el servidor (no solo oculta botones en la vista)
         if ($user->tieneRol(...$roles)) {
             return $next($request);
         }
 
-        // Si no tiene el rol, devolver 403 (JSON para AJAX/fetch, HTML para navegador)
+        // Si es peticion AJAX/JSON responde 403 JSON; si es navegador muestra pantalla 403
         if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json(['message' => 'Acceso no autorizado para su rol operativo.'], 403);
         }

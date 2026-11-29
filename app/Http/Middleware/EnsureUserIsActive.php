@@ -17,6 +17,8 @@ class EnsureUserIsActive
     {
         $user = $request->user();
 
+        // Si el admin desactivo la cuenta mientras trabajaba, intercepta su siguiente clic,
+        // cierra la sesion, invalida datos, regenera el token CSRF y lo expulsa al login.
         if ($user && ! $user->estaActivo()) {
             Auth::guard('web')->logout();
 

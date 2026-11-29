@@ -11,12 +11,13 @@ use App\Http\Controllers\Auth\RestablecerPasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
-// El registro publico esta deshabilitado: las cuentas de vendedor, cajero,
-// almacenero y administrador las crea el administrador del sistema.
+// Seguridad corporativa: no existe ruta GET/POST de registro libre (/register).
+// Solo el administrador crea cuentas de vendedor, cajero, almacenero y administrador.
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
+    // Rate limiting: maximo 5 intentos de login por minuto contra fuerza bruta
     Route::post('login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:5,1');
 

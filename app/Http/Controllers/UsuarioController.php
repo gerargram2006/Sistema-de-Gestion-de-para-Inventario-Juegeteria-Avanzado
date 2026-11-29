@@ -67,11 +67,12 @@ class UsuarioController extends Controller
     {
         $validated = $request->validate($this->reglas($usuario));
 
-        // El administrador no puede quitarse su propio rol: se quedaria sin acceso a este modulo
+        // Candado 1: el administrador no puede quitarse su propio rol (evita dejar el sistema huerfano)
         if ($usuario->is($request->user()) && $validated['rol'] !== User::ROL_ADMINISTRADOR) {
             return back()->withErrors(['rol' => 'No puede quitarse a sí mismo el rol de administrador.']);
         }
 
+        // Si el campo contraseña queda vacio al editar, se conserva la clave actual
         if (blank($validated['password'] ?? null)) {
             unset($validated['password']);
         }
@@ -88,10 +89,12 @@ class UsuarioController extends Controller
      */
     public function cambiarEstado(Request $request, User $usuario): RedirectResponse
     {
+        // Candado 2: el administrador no puede desactivar su propia cuenta
         if ($usuario->is($request->user())) {
             return back()->withErrors(['estado' => 'No puede desactivar su propia cuenta.']);
         }
 
+        // Baja logica (estado = inactivo): conserva el historial comercial en BD (ON DELETE RESTRICT)
         $usuario->update([
             'estado' => $usuario->estaActivo() ? User::ESTADO_INACTIVO : User::ESTADO_ACTIVO,
         ]);

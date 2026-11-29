@@ -19,7 +19,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Bootstrap any application services.
+     * Registra las politicas globales de seguridad al arrancar la aplicacion:
+     * 1) Regla unica de contraseñas seguras (RNF-03).
+     * 2) Notificacion Blade de restablecimiento con enlace/token en log local.
      */
     public function boot(): void
     {

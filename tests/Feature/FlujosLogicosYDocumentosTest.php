@@ -204,6 +204,7 @@ class FlujosLogicosYDocumentosTest extends TestCase
             'tipo' => Devolucion::TIPO_DEVOLUCION,
             'decision' => 'aprobar',
             'motivo' => 'Tablero doblado',
+            'condicion' => 'bueno',
         ]);
         $dev = Devolucion::first();
 

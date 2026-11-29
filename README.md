@@ -43,38 +43,40 @@ y precios), auditorías confiables y generación de reportes para la toma de dec
 
 | Módulo | Ruta | Roles | Descripción |
 |--------|------|-------|-------------|
-| Panel principal | `/dashboard` | Todos | KPIs del día, ventas recientes y alertas de stock crítico. |
-| Catálogo e inventario | `/inventario` | Todos (edición: administrador y almacenero) | Registro y edición de juguetes, filtro por categoría y stock crítico, baja y reactivación de productos. |
-| Punto de venta (CUS-01) | `/ventas/pos` | Vendedor, administrador | Registro de la venta y generación del ticket `TK-AAAAMMDD-NNNNNN`. |
-| Caja y cobros (CUS-02) | `/caja` | Cajero, administrador | Cobro del ticket, descuento de stock y emisión de boleta (`B001`) o factura (`F001`) con correlativo propio por serie. |
-| Abastecimiento (CUS-03/04) | `/abastecimiento` | Almacenero, administrador | Órdenes de compra `OC-AAAAMMDD-NNNNNN` sugeridas por stock crítico y recepción de mercadería. |
-| Devoluciones y cambios (CUS-06) | `/devoluciones` | Vendedor, cajero, administrador | Reembolso o cambio dentro del plazo de 7 días (RF-19), o rechazo con motivo; ajusta el inventario. |
+| Panel principal | `/dashboard` | Todos | KPIs del día, ventas recientes, alertas de stock crítico y aviso de órdenes retrasadas (>72 h, RN-01). |
+| Catálogo e inventario | `/inventario` | Todos (edición: administrador y almacenero) | Registro y edición de juguetes, gestión de categorías, filtro por categoría y stock crítico, baja y reactivación de productos. |
+| Control de inventario y Kardex (CUS-05) | `/control-inventario` | Administrador | Trazabilidad completa de movimientos (Kardex), auditorías físicas (RF-13/15), registro de mermas (RF-14), exportación CSV (RF-16) y productos de baja rotación (RN-04). |
+| Punto de venta y clientes (CUS-01) | `/ventas/pos`, `/ventas/clientes` | Vendedor, administrador | Registro de ventas con alta rápida de clientes, generación/anulación de tickets `TK-AAAAMMDD-NNNNNN` e historial de compras por cliente (RF-27). |
+| Caja y cobros (CUS-02) | `/caja` | Cajero, administrador | Cobro de tickets con registro de monto recibido y vuelto, descuento de stock, resumen diario por método de pago (RF-23) y emisión de boleta (`B001`) o factura (`F001`) con correlativo por serie. |
+| Abastecimiento y almacén (CUS-03/04) | `/abastecimiento` | Almacenero, administrador | Alertas de stock crítico, órdenes de compra `OC-AAAAMMDD-NNNNNN`, recepción con guía de remisión (RF-30), constancia imprimible (RF-25) y cancelación de órdenes pendientes. |
+| Padrón de proveedores | `/proveedores` | Administrador | Registro, edición y autorización/desautorización de proveedores para órdenes de compra. |
+| Devoluciones y cambios (CUS-06) | `/devoluciones` | Vendedor, cajero, administrador | Reembolso o cambio dentro del plazo de 7 días (RF-19), registro de condición del juguete (`bueno` o `danado` con merma automática en Kardex), rechazo con motivo y nota de crédito/constancia imprimible (RF-21). |
 | Usuarios y roles | `/usuarios` | Administrador | Alta de trabajadores, asignación de rol, baja/reactivación de cuentas y generación de códigos de restablecimiento (no hay registro público). |
-| Restablecer contraseña | `/restablecer` | Público | El trabajador define una nueva contraseña con un código de un solo uso que le entrega el administrador. |
+| Restablecer contraseña | `/restablecer`, `/forgot-password` | Público | Definición de nueva contraseña mediante código presencial de un solo uso o token de recuperación en entorno local. |
 
-## Base de Datos (MySQL 8.0)
+## Base de Datos (MySQL 8.0 / MariaDB)
 
-- **10 tablas de negocio:** `users`, `clientes`, `categorias`, `productos`, `ventas`, `detalle_ventas`, `compras`, `detalle_compras`, `devoluciones` y `tokens_restablecimiento`, además de las tablas de soporte de Laravel (sesiones, caché y colas).
-- **Integridad referencial:** las llaves foráneas usan `ON DELETE RESTRICT`, por lo que no se puede borrar una categoría con juguetes ni un juguete con ventas (se da de baja con el estado `inactivo`).
-- **Restricciones `CHECK`:** 11 reglas de dominio a nivel de motor: precio de venta mayor que cero, stock no negativo, cantidades mayores que cero y totales, costos y subtotales no negativos (migración `agregar_restricciones_check`).
-- **Índices compuestos:** sobre `ventas(estado, fecha)`, `compras(estado, fecha)`, `productos(estado, nombre)` y otros, verificados con `EXPLAIN` (de recorrido completo `ALL` a acceso por índice `ref`).
-- **Concurrencia:** el cobro, la recepción de compras y las devoluciones se ejecutan en transacciones con `SELECT ... FOR UPDATE`, lo que evita el doble cobro y el stock negativo.
+- **13 tablas de negocio:** `users`, `clientes`, `categorias`, `productos`, `proveedores`, `ventas`, `detalle_ventas`, `comprobante_contadores`, `compras`, `detalle_compras`, `devoluciones`, `movimientos_inventario` y `tokens_restablecimiento`, además de las tablas de soporte de Laravel (sesiones, caché y colas).
+- **Integridad referencial:** las llaves foráneas usan `ON DELETE RESTRICT`, por lo que no se puede borrar una categoría con juguetes ni un juguete con historial comercial (se da de baja con el estado `inactivo`).
+- **Restricciones `CHECK`:** reglas de dominio a nivel de motor sobre precios mayores que cero, existencias no negativas, cantidades mayores que cero, totales/costos no negativos y condición válida (`bueno`/`danado`) en devoluciones.
+- **Índices compuestos:** sobre `ventas(estado, fecha)`, `compras(estado, fecha)`, `productos(estado, nombre)`, `movimientos_inventario(id_producto, fecha)` y otros, verificados con `EXPLAIN` (de recorrido completo `ALL` a acceso por índice `ref`).
+- **Concurrencia:** el cobro, la recepción de compras, las devoluciones y las auditorías/mermas se ejecutan dentro de `DB::transaction` con `SELECT ... FOR UPDATE`, evitando doble cobro, doble recepción y stock negativo.
 
 ## Seguridad (RNF-03)
 
-- **Sin registro público:** las cuentas las crea el administrador y una cuenta dada de baja no puede iniciar sesión ni continuar una sesión abierta.
-- **Contraseñas:** mínimo 8 caracteres con mayúsculas, minúsculas y números; se guardan con *hash* bcrypt.
-- **Restablecimiento con token de un solo uso:** el administrador genera un código (`ABCD-EFGH-JKMN`) y lo entrega en persona. De ese código solo se guarda su *hash*; vence a los 30 minutos, sirve una sola vez y al usarlo se cierran las sesiones abiertas de esa cuenta en otros equipos. La tienda no tiene servidor de correo, por lo que el envío de enlaces de recuperación está deshabilitado.
-- **Límite de intentos:** 5 intentos por minuto tanto en el inicio de sesión como en el restablecimiento, con mensajes que no revelan si la cuenta existe.
-- **Cabeceras HTTP:** `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cache-Control: no-store` en las pantallas con sesión iniciada.
-- **Control de acceso por rol:** cada módulo está protegido con el *middleware* `role:` y las consultas usan Eloquent (sin SQL concatenado).
+- **Sin registro público:** las cuentas las crea únicamente el administrador y una cuenta dada de baja no puede iniciar sesión ni continuar una sesión abierta.
+- **Contraseñas:** mínimo 8 caracteres con mayúsculas, minúsculas y números; se almacenan con *hash* bcrypt y sin credenciales expuestas en la documentación.
+- **Restablecimiento con token de un solo uso:** el administrador genera un código (`ABCD-EFGH-JKMN`) para entrega presencial del cual solo se guarda su *hash*; vence a los 30 minutos, sirve una sola vez y cierra sesiones activas en otros equipos. En entorno local también está disponible el flujo estándar con token en `storage/logs/laravel.log`.
+- **Límite de intentos:** 5 intentos por minuto tanto en el inicio de sesión como en el restablecimiento, con mensajes genéricos que no revelan si la cuenta existe.
+- **Cabeceras HTTP:** `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cache-Control: no-store` en las pantallas autenticadas.
+- **Control de acceso por rol:** cada módulo está protegido con el *middleware* `role:` y las consultas emplean Eloquent ORM con parámetros enlazados.
 
 ## Estructura del Proyecto
 
-El repositorio integra tanto la base de la aplicación Laravel como la documentación formal en LaTeX:
+El repositorio integra tanto la base de la aplicación Laravel como la documentación formal del proyecto:
 
 ```
-├── app/               Modelos Eloquent, controladores MVC y lógica de negocio
+├── app/               Modelos Eloquent, controladores MVC, comandos y lógica de negocio
 ├── bootstrap/         Archivos de inicio y arranque del framework
 ├── config/            Configuración modular de la aplicación
 ├── database/          Migraciones, seeders y fábricas de base de datos
@@ -85,9 +87,11 @@ El repositorio integra tanto la base de la aplicación Laravel como la documenta
 │   └── Proyecto.tex   Código fuente LaTeX del informe completo
 ├── public/            Punto de entrada web (index.php) y recursos públicos
 ├── resources/         Vistas Blade, hojas de estilo CSS y scripts JS
-├── routes/            Definición de rutas web y endpoints de consola
+├── routes/            Definición de rutas web y consola
 ├── storage/           Almacenamiento de archivos temporales, logs y sesiones
 ├── tests/             Pruebas automatizadas unitarias y de integración (PHPUnit)
+├── AGENTS.md          Guía operativa y convenciones del repositorio
+├── PRD.md             Documento de Requisitos del Producto (PRD)
 └── .gitignore         Filtros de control de versiones para Laravel y LaTeX
 ```
 
@@ -212,18 +216,16 @@ Para desplegar y ejecutar localmente la aplicación Laravel:
    ```
    La aplicación quedará accesible en `http://localhost:8000`.
 
-### Usuarios de Demostración
+### Cuentas Iniciales y Control de Acceso
 
-El seeder crea un usuario por cada rol (solo para entornos de desarrollo):
+Por buenas prácticas de seguridad, este documento no publica credenciales de acceso. Al ejecutar `php artisan migrate --seed` en un entorno local de desarrollo, el seeder `database/seeders/UserSeeder.php` crea automáticamente una cuenta inicial por cada rol operativo:
 
-| Rol | Correo | Contraseña |
-|-----|--------|------------|
-| Administrador | `admin@mundojuguete.pe` | `Admin123*` |
-| Vendedor | `vendedor@mundojuguete.pe` | `Venta123*` |
-| Cajero | `cajero@mundojuguete.pe` | `Caja123*` |
-| Encargado de almacén | `almacen@mundojuguete.pe` | `Almacen123*` |
+- **Administrador:** acceso integral, gestión de usuarios, proveedores y control de inventario (Kardex).
+- **Vendedor:** punto de venta (POS), registro de clientes y atención de devoluciones.
+- **Cajero:** bandeja de cobros, resumen diario de caja y emisión de comprobantes.
+- **Encargado de almacén:** mantenimiento de inventario, órdenes de abastecimiento y recepción de mercadería.
 
-> No existe registro público: las cuentas nuevas las crea el administrador desde el módulo **Usuarios**.
+> No existe registro público: las cuentas nuevas las crea el administrador desde el módulo **Usuarios**. Para entornos de pruebas o producción, configure y rote las contraseñas desde el módulo de administración o directamente en el seeder local antes de sembrar la base de datos.
 
 ### Pruebas Automatizadas
 
@@ -262,8 +264,7 @@ el repositorio limpio de metadatos locales y la presente documentación como bas
 
 ## Instrucciones para Asistentes de IA
 
-Este repositorio cuenta con reglas estrictas de formato y comportamiento predefinidas para los agentes de Inteligencia Artificial (ej. Antigravity, GitHub Copilot, Cursor, Windsurf). Estas instrucciones garantizan que cualquier código o documentación generada respete la estructura del proyecto, el formato APA 7.ª edición, la limpieza del código y nuestro flujo de control de versiones. 
-Las IAs leen automáticamente estas directrices desde los archivos de configuración nativos ocultos (`.agents/rules/AGENTS.md`, `.github/copilot-instructions.md` y `.cursorrules`). No es necesario repetirles las reglas de diseño o de GIT en cada prompt; los asistentes ya están totalmente contextualizados para trabajar bajo los estándares de este equipo.
+Este repositorio incluye la guía operativa `AGENTS.md` en la raíz con las convenciones de arquitectura, pruebas, compilación LaTeX y control de versiones del equipo, garantizando que cualquier contribución mantenga la coherencia técnica y el formato académico APA 7.ª edición.
 
 ## Equipo de Desarrollo
 

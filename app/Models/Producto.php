@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Producto extends Model
 {
@@ -52,6 +53,11 @@ class Producto extends Model
     public function movimientos(): HasMany
     {
         return $this->hasMany(MovimientoInventario::class, 'id_producto', 'id_producto');
+    }
+
+    public function ultimoMovimiento(): HasOne
+    {
+        return $this->hasOne(MovimientoInventario::class, 'id_producto', 'id_producto')->latestOfMany('id_movimiento');
     }
 
     public function tieneStockCritico(): bool

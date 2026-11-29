@@ -90,11 +90,12 @@ class PasswordResetTest extends TestCase
         $this->assertStringContainsString('/reset-password/', $tail);
         $this->assertStringContainsString(urlencode($user->email), $tail);
 
-        preg_match('#/reset-password/([A-Za-z0-9]+)\?email=#', $tail, $matches);
-        $this->assertNotEmpty($matches[1] ?? null);
+        preg_match_all('#/reset-password/([A-Za-z0-9]+)\?email=' . preg_quote(urlencode($user->email), '#') . '#', $tail, $matches);
+        $token = end($matches[1]) ?: null;
+        $this->assertNotEmpty($token);
 
         $resetResponse = $this->post('/reset-password', [
-            'token' => $matches[1],
+            'token' => $token,
             'email' => $user->email,
             'password' => 'ClaveSegura2026',
             'password_confirmation' => 'ClaveSegura2026',

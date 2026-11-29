@@ -71,6 +71,47 @@
                 </div>
             </div>
 
+            <!-- Resumen del Periodo via Stored Procedure (sp_reporte_mensual_tienda) -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wide">Reporte Mensual Consolidado (Stored Procedure)</h3>
+                        <p class="text-xs text-gray-500">Consulta ejecutada mediante <span class="font-mono font-semibold text-indigo-700">sp_reporte_mensual_tienda</span> del {{ \Carbon\Carbon::parse($spInicio)->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($spFin)->format('d/m/Y') }}.</p>
+                    </div>
+                    <form method="GET" action="{{ route('control-inventario.index') }}" class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="date" name="desde" value="{{ $spInicio }}" class="py-1.5 text-xs border-gray-300 rounded-lg">
+                        <input type="date" name="hasta" value="{{ $spFin }}" class="py-1.5 text-xs border-gray-300 rounded-lg">
+                        <select name="sp_categoria" class="py-1.5 text-xs border-gray-300 rounded-lg">
+                            <option value="">Todas las categorías</option>
+                            @foreach ($categorias as $cat)
+                                <option value="{{ $cat->id_categoria }}" @selected($spCategoria === $cat->id_categoria)>{{ $cat->nombre }}</option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg transition">
+                            Consultar
+                        </button>
+                    </form>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                    <div class="p-3 rounded-lg bg-emerald-50/70 border border-emerald-100">
+                        <span class="text-emerald-800 font-semibold block">Ventas Pagadas ({{ $reportePeriodo['total_ventas'] }})</span>
+                        <span class="text-base font-extrabold text-gray-900">S/ {{ number_format($reportePeriodo['monto_ventas'], 2) }}</span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-indigo-50/70 border border-indigo-100">
+                        <span class="text-indigo-800 font-semibold block">Compras Recibidas ({{ $reportePeriodo['total_compras'] }})</span>
+                        <span class="text-base font-extrabold text-gray-900">S/ {{ number_format($reportePeriodo['monto_compras'], 2) }}</span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-amber-50/70 border border-amber-100">
+                        <span class="text-amber-800 font-semibold block">Devoluciones / Cambios</span>
+                        <span class="text-base font-extrabold text-gray-900">{{ $reportePeriodo['total_devoluciones'] }} trámite(s)</span>
+                    </div>
+                    <div class="p-3 rounded-lg bg-rose-50/70 border border-rose-100">
+                        <span class="text-rose-800 font-semibold block">Mermas en Periodo</span>
+                        <span class="text-base font-extrabold text-gray-900">{{ $reportePeriodo['total_mermas'] }} un.</span>
+                    </div>
+                </div>
+            </div>
+
             <!-- Filtros de Kardex -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <form method="GET" action="{{ route('control-inventario.index') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">

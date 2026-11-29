@@ -175,6 +175,30 @@ class ControlInventarioTest extends TestCase
         $this->actingAs($this->admin)->get('/control-inventario')
             ->assertOk()
             ->assertSee('Baja rotación')
-            ->assertSee('Set Constructor Espacial');
+            ->assertSee('Set Constructor Espacial')
+            ->assertSee('sp_reporte_mensual_tienda');
+    }
+
+    public function test_factories_y_relaciones_has_one_funcionan_correctamente(): void
+    {
+        $producto = Producto::factory()->create();
+        $cliente = Cliente::factory()->create();
+        $proveedor = Proveedor::factory()->create();
+
+        $this->assertNotNull($producto->categoria);
+        $this->assertDatabaseHas('proveedores', ['id_proveedor' => $proveedor->id_proveedor]);
+
+        MovimientoInventario::registrar(
+            $producto,
+            MovimientoInventario::TIPO_INVENTARIO_INICIAL,
+            5,
+            0,
+            5,
+            $producto->sku,
+            'Prueba HasOne'
+        );
+
+        $this->assertSame('Prueba HasOne', $producto->fresh()->ultimoMovimiento->motivo);
+        $this->assertNull($cliente->ultimaVenta);
     }
 }

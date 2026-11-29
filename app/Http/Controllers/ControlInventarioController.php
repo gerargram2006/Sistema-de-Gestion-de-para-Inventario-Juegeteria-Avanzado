@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Categoria;
+use App\Models\Compra;
+use App\Models\Devolucion;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
+use App\Models\Venta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -71,15 +75,79 @@ class ControlInventarioController extends Controller
             COALESCE(SUM(CASE WHEN tipo IN ('ajuste_positivo', 'ajuste_negativo') THEN 1 ELSE 0 END), 0) as total_auditorias
         ")->first();
 
+        $spInicio = $request->filled('desde') ? $request->string('desde')->toString() : now()->startOfMonth()->toDateString();
+        $spFin = $request->filled('hasta') ? $request->string('hasta')->toString() : now()->toDateString();
+        $spCategoria = $request->filled('sp_categoria') ? (int) $request->input('sp_categoria') : null;
+
+        $reportePeriodo = $this->obtenerReportePeriodo($spInicio, $spFin, $spCategoria);
+        $categorias = Categoria::select(['id_categoria', 'nombre'])->orderBy('nombre')->get();
+
         return view('inventario.control', [
             'movimientos' => $movimientos,
             'productos' => $productos,
+            'categorias' => $categorias,
             'bajaRotacion' => $bajaRotacion,
             'tipos' => MovimientoInventario::ETIQUETAS_TIPO,
             'totalMovimientos' => (int) ($resumen->total_movimientos ?? 0),
             'totalMermas' => (int) ($resumen->total_mermas ?? 0),
             'totalAuditorias' => (int) ($resumen->total_auditorias ?? 0),
+            'reportePeriodo' => $reportePeriodo,
+            'spInicio' => $spInicio,
+            'spFin' => $spFin,
+            'spCategoria' => $spCategoria,
         ]);
+    }
+
+    /**
+     * Ejecuta el Stored Procedure `sp_reporte_mensual_tienda` en MySQL/MariaDB
+     * o su equivalente Eloquent cuando la suite corre sobre SQLite en memoria.
+     *
+     * @return array<string, int|float>
+     */
+    private function obtenerReportePeriodo(string $fechaInicio, string $fechaFin, ?int $idCategoria): array
+    {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $fila = DB::select('CALL sp_reporte_mensual_tienda(?, ?, ?)', [$fechaInicio, $fechaFin, $idCategoria])[0] ?? null;
+
+            return [
+                'total_ventas' => (int) ($fila->total_ventas ?? 0),
+                'monto_ventas' => (float) ($fila->monto_ventas ?? 0),
+                'total_compras' => (int) ($fila->total_compras ?? 0),
+                'monto_compras' => (float) ($fila->monto_compras ?? 0),
+                'total_devoluciones' => (int) ($fila->total_devoluciones ?? 0),
+                'total_mermas' => (int) ($fila->total_mermas ?? 0),
+            ];
+        }
+
+        $ventasQuery = Venta::where('estado', 'pagada')
+            ->whereDate('fecha', '>=', $fechaInicio)
+            ->whereDate('fecha', '<=', $fechaFin);
+
+        $comprasQuery = Compra::where('estado', 'recibida')
+            ->whereDate('fecha', '>=', $fechaInicio)
+            ->whereDate('fecha', '<=', $fechaFin);
+
+        if ($idCategoria !== null) {
+            $ventasQuery->whereHas('detalles.producto', fn ($q) => $q->where('id_categoria', $idCategoria));
+            $comprasQuery->whereHas('detalles.producto', fn ($q) => $q->where('id_categoria', $idCategoria));
+        }
+
+        return [
+            'total_ventas' => (clone $ventasQuery)->count(),
+            'monto_ventas' => (float) (clone $ventasQuery)->sum('total'),
+            'total_compras' => (clone $comprasQuery)->count(),
+            'monto_compras' => (float) (clone $comprasQuery)->sum('total'),
+            'total_devoluciones' => Devolucion::where('estado', '!=', Devolucion::ESTADO_RECHAZADA)
+                ->whereDate('fecha', '>=', $fechaInicio)
+                ->whereDate('fecha', '<=', $fechaFin)
+                ->when($idCategoria !== null, fn ($q) => $q->whereHas('producto', fn ($pq) => $pq->where('id_categoria', $idCategoria)))
+                ->count(),
+            'total_mermas' => (int) MovimientoInventario::where('tipo', MovimientoInventario::TIPO_MERMA)
+                ->whereDate('fecha', '>=', $fechaInicio)
+                ->whereDate('fecha', '<=', $fechaFin)
+                ->when($idCategoria !== null, fn ($q) => $q->whereHas('producto', fn ($pq) => $pq->where('id_categoria', $idCategoria)))
+                ->sum('cantidad'),
+        ];
     }
 
     /**

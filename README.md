@@ -1,184 +1,154 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema de Gestión de Inventario y Punto de Venta — Mundo del Juguete
 
-# Sistema de Gestión de Inventario para Juguetería
+[![Pruebas Automatizadas](https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado/actions/workflows/tests.yml/badge.svg)](https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado/actions/workflows/tests.yml)
+![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?style=flat&logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?style=flat&logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL%20%2F%20MariaDB-8.0%2B-4479A1?style=flat&logo=mysql&logoColor=white)
 
-[![Pruebas](https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado/actions/workflows/tests.yml/badge.svg)](https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado/actions/workflows/tests.yml)
+Aplicación web modular para la gestión integral de inventario, punto de venta (POS), cobros con emisión de comprobantes, abastecimiento a proveedores, devoluciones con control de mermas y auditoría Kardex de la juguetería minorista **"Mundo del Juguete"**.
 
-Sistema web de inventario, ventas, caja, abastecimiento y devoluciones para la
-juguetería **"Mundo del Juguete"**. Es un proyecto integrador de tres cursos:
+El repositorio consolida en un solo entorno el software productivo desarrollado en **Laravel 13**, su batería de pruebas automatizadas, el Documento de Requisitos del Producto (`PRD.md`) y el informe académico en **LaTeX (APA 7.ª edición)** (`docs/Proyecto.tex`), desarrollado como proyecto integrador de tres cursos en TECSUP:
 
-| Curso | Aporte al proyecto |
-|-------|--------------------|
-| **Ingeniería de Requerimientos y Diseño de Software** | Modelo de negocio (CUN), requerimientos RF/RNF, casos de uso del sistema (CUS), diagramas UML y plan de despliegue (`docs/Proyecto.tex`). |
-| **Base de Datos Avanzado** | Modelo relacional normalizado en MySQL 8.0: llaves foráneas con `RESTRICT`, restricciones `CHECK`, índices compuestos y transacciones con bloqueo de filas. |
-| **Desarrollo de Aplicaciones en Internet** | Aplicación web en Laravel 13 (MVC) con autenticación, control de acceso por roles y pruebas automatizadas. |
+| Curso | Contribución al Proyecto |
+|-------|--------------------------|
+| **Ingeniería de Requerimientos y Diseño de Software** | Levantamiento de procesos (CUN-01 a CUN-06), requerimientos (31 RF, 6 RNF), casos de uso del sistema (CUS-01 a CUS-06), diagramas UML/TikZ, plan de despliegue y evidencias de pruebas (`docs/Proyecto.tex` y `PRD.md`). |
+| **Base de Datos Avanzado** | Esquema relacional normalizado en 3FN (13 tablas de negocio, 25 migraciones), integridad referencial con `ON DELETE RESTRICT`, restricciones `CHECK`, índices compuestos y concurrencia ACID con `SELECT ... FOR UPDATE`. |
+| **Desarrollo de Aplicaciones en Internet** | Aplicación web MVC en Laravel 13 con Blade, Tailwind CSS y Alpine.js, autenticación con control de acceso por roles (RBAC), optimización de rendimiento y CI con PHPUnit 12. |
 
-## Problemática
+---
 
-El control manual de existencias y el uso de hojas de cálculo aisladas generan los siguientes desafíos:
+## Tabla de Contenidos
 
-- Deficiencias en el **control de stock por categorías y marcas**.
-- **Invisibilidad de existencias en tiempo real** (falta de sincronización entre ventas y almacén).
-- **Ineficiencia** operativa en los procesos manuales y auditorías físicas.
+1. [Contexto y Solución](#contexto-y-solución)
+2. [Arquitectura y Stack Tecnológico](#arquitectura-y-stack-tecnológico)
+3. [Cobertura Funcional y Trazabilidad (CUS)](#cobertura-funcional-y-trazabilidad-cus)
+4. [Reglas de Negocio Implementadas](#reglas-de-negocio-implementadas)
+5. [Modelo de Datos y Concurrencia](#modelo-de-datos-y-concurrencia)
+6. [Seguridad y Control de Acceso (RNF-03)](#seguridad-y-control-de-acceso-rnf-03)
+7. [Estructura del Repositorio](#estructura-del-repositorio)
+8. [Instalación y Puesta en Marcha](#instalación-y-puesta-en-marcha)
+9. [Pruebas Automatizadas y Calidad](#pruebas-automatizadas-y-calidad)
+10. [Documentación Académica (LaTeX)](#documentación-académica-latex)
+11. [Flujo de Trabajo y Control de Versiones](#flujo-de-trabajo-y-control-de-versiones)
+12. [Equipo, Institución y Referencias](#equipo-institución-y-referencias)
 
-## Solución Propuesta
+---
 
-Desarrollo de una aplicación web modular, escalable y portable que centraliza las operaciones
-en un solo sistema, garantizando agilidad, un control preciso de existencias (stock
-y precios), auditorías confiables y generación de reportes para la toma de decisiones.
+## Contexto y Solución
 
-## Arquitectura del Sistema
+La operación tradicional basada en registros en papel u hojas de cálculo desconectadas genera tres problemas críticos en una juguetería minorista:
 
-| Capa | Tecnología |
-|------|------------|
-| Lenguaje de servidor | PHP 8.4 |
-| Framework web | Laravel 13 (MVC) + Laravel Breeze (autenticación) |
-| Persistencia de datos | Eloquent ORM + MySQL 8.0 (InnoDB) |
-| Interfaz | Blade, Tailwind CSS 3 y Alpine.js |
-| Herramientas | Composer, npm + Vite, PHP Artisan |
-| Pruebas | PHPUnit 12 + GitHub Actions (SQLite y MySQL 8.0) |
-| Servidor de producción | Windows 11 Pro + Apache 2.4 |
+- **Falta de sincronización de existencias:** las ventas no actualizan el almacén en tiempo real, provocando quiebres imprevistos o sobreventa.
+- **Ausencia de trazabilidad:** no existe un registro auditable de por qué varía el stock (ventas, compras, devoluciones, cambios, mermas o ajustes físicos).
+- **Gestión fragmentada de compras y caja:** demora en detectar productos en stock crítico, emisión manual de comprobantes y dificultad para conciliar el cierre diario por medio de pago.
 
-## Módulos de la Aplicación
+**Solución:** una plataforma web centralizada bajo el patrón **Modelo-Vista-Controlador (MVC)** que separa las responsabilidades operativas en cuatro roles (`Administrador`, `Vendedor`, `Cajero` y `Encargado de almacén`), sincroniza el inventario de forma transaccional y deja trazabilidad completa en el Kardex.
 
-| Módulo | Ruta | Roles | Descripción |
-|--------|------|-------|-------------|
-| Panel principal | `/dashboard` | Todos | KPIs del día, ventas recientes, alertas de stock crítico y aviso de órdenes retrasadas (>72 h, RN-01). |
-| Catálogo e inventario | `/inventario` | Todos (edición: administrador y almacenero) | Registro y edición de juguetes, gestión de categorías, filtro por categoría y stock crítico, baja y reactivación de productos. |
-| Control de inventario y Kardex (CUS-05) | `/control-inventario` | Administrador | Trazabilidad completa de movimientos (Kardex), auditorías físicas (RF-13/15), registro de mermas (RF-14), exportación CSV (RF-16) y productos de baja rotación (RN-04). |
-| Punto de venta y clientes (CUS-01) | `/ventas/pos`, `/ventas/clientes` | Vendedor, administrador | Registro de ventas con alta rápida de clientes, generación/anulación de tickets `TK-AAAAMMDD-NNNNNN` e historial de compras por cliente (RF-27). |
-| Caja y cobros (CUS-02) | `/caja` | Cajero, administrador | Cobro de tickets con registro de monto recibido y vuelto, descuento de stock, resumen diario por método de pago (RF-23) y emisión de boleta (`B001`) o factura (`F001`) con correlativo por serie. |
-| Abastecimiento y almacén (CUS-03/04) | `/abastecimiento` | Almacenero, administrador | Alertas de stock crítico, órdenes de compra `OC-AAAAMMDD-NNNNNN`, recepción con guía de remisión (RF-30), constancia imprimible (RF-25) y cancelación de órdenes pendientes. |
-| Padrón de proveedores | `/proveedores` | Administrador | Registro, edición y autorización/desautorización de proveedores para órdenes de compra. |
-| Devoluciones y cambios (CUS-06) | `/devoluciones` | Vendedor, cajero, administrador | Reembolso o cambio dentro del plazo de 7 días (RF-19), registro de condición del juguete (`bueno` o `danado` con merma automática en Kardex), rechazo con motivo y nota de crédito/constancia imprimible (RF-21). |
-| Usuarios y roles | `/usuarios` | Administrador | Alta de trabajadores, asignación de rol, baja/reactivación de cuentas y generación de códigos de restablecimiento (no hay registro público). |
-| Restablecer contraseña | `/restablecer`, `/forgot-password` | Público | Definición de nueva contraseña mediante código presencial de un solo uso o token de recuperación en entorno local. |
+---
 
-## Base de Datos (MySQL 8.0 / MariaDB)
+## Arquitectura y Stack Tecnológico
 
-- **13 tablas de negocio:** `users`, `clientes`, `categorias`, `productos`, `proveedores`, `ventas`, `detalle_ventas`, `comprobante_contadores`, `compras`, `detalle_compras`, `devoluciones`, `movimientos_inventario` y `tokens_restablecimiento`, además de las tablas de soporte de Laravel (sesiones, caché y colas).
-- **Integridad referencial:** las llaves foráneas usan `ON DELETE RESTRICT`, por lo que no se puede borrar una categoría con juguetes ni un juguete con historial comercial (se da de baja con el estado `inactivo`).
-- **Restricciones `CHECK`:** reglas de dominio a nivel de motor sobre precios mayores que cero, existencias no negativas, cantidades mayores que cero, totales/costos no negativos y condición válida (`bueno`/`danado`) en devoluciones.
-- **Índices compuestos:** sobre `ventas(estado, fecha)`, `compras(estado, fecha)`, `productos(estado, nombre)`, `movimientos_inventario(id_producto, fecha)` y otros, verificados con `EXPLAIN` (de recorrido completo `ALL` a acceso por índice `ref`).
-- **Concurrencia:** el cobro, la recepción de compras, las devoluciones y las auditorías/mermas se ejecutan dentro de `DB::transaction` con `SELECT ... FOR UPDATE`, evitando doble cobro, doble recepción y stock negativo.
+| Capa | Tecnología / Implementación |
+|------|-----------------------------|
+| Lenguaje de servidor | PHP 8.4+ (con OPcache CLI habilitado en `php artisan serve` mediante `App\Console\Commands\ServeCommand`) |
+| Framework web | Laravel 13 (MVC) + Laravel Breeze |
+| Persistencia | Eloquent ORM (13 modelos) + MySQL 8.0 / MariaDB (motor InnoDB) |
+| Interfaz de usuario | Blade, Tailwind CSS 3 y Alpine.js (compilados con Vite) |
+| Seguridad | Bcrypt, middleware `role:`, cabeceras HTTP de seguridad y rate limiting |
+| Pruebas e integración continua | PHPUnit 12 (26 archivos de prueba) + GitHub Actions (SQLite y MySQL 8.0) |
+| Documentación | LaTeX (`pdflatex`, TikZ, formato APA 7.ª edición) y Markdown (`PRD.md`) |
+| Despliegue objetivo | Windows 11 Pro + Apache 2.4 + MySQL 8.0 |
 
-## Seguridad (RNF-03)
+---
 
-- **Sin registro público:** las cuentas las crea únicamente el administrador y una cuenta dada de baja no puede iniciar sesión ni continuar una sesión abierta.
-- **Contraseñas:** mínimo 8 caracteres con mayúsculas, minúsculas y números; se almacenan con *hash* bcrypt y sin credenciales expuestas en la documentación.
-- **Restablecimiento con token de un solo uso:** el administrador genera un código (`ABCD-EFGH-JKMN`) para entrega presencial del cual solo se guarda su *hash*; vence a los 30 minutos, sirve una sola vez y cierra sesiones activas en otros equipos. En entorno local también está disponible el flujo estándar con token en `storage/logs/laravel.log`.
-- **Límite de intentos:** 5 intentos por minuto tanto en el inicio de sesión como en el restablecimiento, con mensajes genéricos que no revelan si la cuenta existe.
-- **Cabeceras HTTP:** `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cache-Control: no-store` en las pantallas autenticadas.
-- **Control de acceso por rol:** cada módulo está protegido con el *middleware* `role:` y las consultas emplean Eloquent ORM con parámetros enlazados.
+## Cobertura Funcional y Trazabilidad (CUS)
 
-## Estructura del Proyecto
+Todos los Casos de Uso del Sistema (CUS-01 a CUS-06) especificados en el informe académico se encuentran implementados y operativos en la aplicación web:
 
-El repositorio integra tanto la base de la aplicación Laravel como la documentación formal del proyecto:
+| Caso de Uso / Módulo | Ruta | Roles Autorizados | Funcionalidades Clave |
+|----------------------|------|-------------------|-----------------------|
+| **Panel Principal** | `/dashboard` | Todos los roles autenticados | KPIs en tiempo real (catálogo activo, stock físico, alertas críticas, ventas pendientes), últimas transacciones y alerta automática de órdenes retrasadas (>72 h, RN-01). |
+| **Catálogo e Inventario** | `/inventario` | Lectura: todos. Escritura: Administrador, Almacenero | Alta y edición de juguetes con imagen por SKU, filtros por nombre/SKU/categoría/stock crítico, baja y reactivación lógica (`inactivo`), y gestión de categorías (RF-02). |
+| **CUS-01: Punto de Venta y Clientes** | `/ventas/pos`, `/ventas`, `/ventas/clientes` | Vendedor, Administrador | Validación de stock en tiempo real, carrito reactivo con cálculo de base imponible e IGV (18 %), alta rápida de clientes vía JSON sin perder el carrito, generación y anulación de tickets `TK-AAAAMMDD-NNNNNN`, e historial de compras por cliente (RF-27). |
+| **CUS-02: Caja y Cobros** | `/caja` | Cajero, Administrador | Bandeja de tickets pendientes con búsqueda directa, cobro en efectivo/tarjeta/Yape/Plin, persistencia de monto recibido y vuelto, descuento transaccional de stock, emisión de boleta (`B001`) o factura (`F001`) con correlativo independiente por serie y resumen de cierre diario por método de pago (RF-23). |
+| **CUS-03 y CUS-04: Abastecimiento y Almacén** | `/abastecimiento`, `/proveedores` | Almacenero, Administrador (Padrón de proveedores: solo Administrador) | Alertas de stock crítico con precarga sugerida, órdenes de compra `OC-AAAAMMDD-NNNNNN` con autorización extraordinaria (>S/ 2,000), recepción física con guía de remisión (RF-30) y observaciones de daños/faltantes, constancia imprimible de ingreso (RF-25), cancelación de órdenes pendientes y padrón de proveedores autorizados. |
+| **CUS-05: Control de Inventario y Kardex** | `/control-inventario` | Administrador (RF-12) | Kardex integral de movimientos filtrado por producto, tipo y fechas; registro de auditorías físicas y recalibración de stock mínimo (RF-13, RF-15); registro de mermas y roturas (RF-14); exportación CSV compatible con Excel e impresión (RF-16); y detección de productos de baja rotación sin ventas en 6 meses (RN-04). |
+| **CUS-06: Devoluciones y Cambios** | `/devoluciones` | Vendedor, Cajero, Administrador | Búsqueda por ticket o comprobante, control automático de plazo de 7 días (RF-19), registro obligatorio de motivo y condición del juguete (`bueno` reingresa al stock; `danado` se asienta automáticamente como merma en Kardex), cambios por reemplazo, rechazos documentados y nota de crédito / constancia imprimible (RF-21). |
+| **Administración de Usuarios y Recuperación** | `/usuarios`, `/restablecer`, `/forgot-password` | Administrador (`/usuarios`); Público (recuperación) | Gestión de cuentas y roles sin registro público, baja/reactivación preservando historial y restablecimiento mediante código presencial de un solo uso o token de recuperación local. |
 
+---
+
+## Reglas de Negocio Implementadas
+
+- **RN-01 (Retraso de abastecimiento > 72 h):** Las órdenes de compra pendientes que superan las 72 horas desde su emisión se marcan automáticamente como retrasadas en Abastecimiento y generan un aviso en el Panel Principal.
+- **RN-02 (Operación de venta autorizada):** Toda venta requiere sesión activa con rol habilitado y disponibilidad de existencias superior a cero; el POS valida stock y deja el ticket en `pendiente`, mientras que el descuento físico ocurre únicamente al confirmar el cobro en Caja.
+- **RN-03 (Numeración fiscal independiente):** Cada comprobante emitido recibe una serie y correlativo único e independiente (`B001-NNNNNN` para boletas/tickets y `F001-NNNNNN` para facturas) gestionado mediante la tabla `comprobante_contadores` con bloqueo de fila.
+- **RN-04 (Baja rotación a 6 meses):** El módulo de Control de Inventario identifica automáticamente los juguetes activos con stock físico que no registran ventas cobradas en los últimos 6 meses para acciones de liquidación o promoción.
+- **RN-05 (Cálculo de totales e IGV):** Los precios del catálogo incluyen IGV (18 %); el sistema calcula subtotales por línea y desglosa automáticamente base imponible (`total / 1.18`) e IGV en tickets y comprobantes.
+
+---
+
+## Modelo de Datos y Concurrencia
+
+El esquema relacional consta de **25 migraciones** y **13 tablas de negocio** sobre MySQL 8.0 / MariaDB (InnoDB):
+
+- **Tablas maestras y seguridad:** `users`, `clientes`, `categorias`, `productos`, `proveedores`, `tokens_restablecimiento`.
+- **Tablas transaccionales y trazabilidad:** `ventas`, `detalle_ventas`, `comprobante_contadores`, `compras`, `detalle_compras`, `devoluciones`, `movimientos_inventario`.
+- **Integridad referencial:** Llaves foráneas con `ON DELETE RESTRICT` para impedir la eliminación de registros con historial; las bajas se ejecutan lógicamente mediante estado `inactivo`.
+- **Restricciones `CHECK` en motor:** Garantizan precios mayores que cero, existencias y totales no negativos, cantidades positivas y condición válida (`bueno` / `danado`) en devoluciones.
+- **Bloqueo pesimista ACID:** Cobros, recepciones de órdenes, devoluciones, cambios, auditorías y mermas se ejecutan en transacciones `DB::transaction` con `lockForUpdate()`, evitando doble cobro, doble recepción y sobreventa concurrente.
+
+---
+
+## Seguridad y Control de Acceso (RNF-03)
+
+- **Sin registro público:** Las cuentas de trabajadores son creadas exclusivamente por el Administrador. Las cuentas inactivas pierden el acceso de inmediato.
+- **Política de contraseñas:** Mínimo 8 caracteres combinando mayúsculas, minúsculas y números, almacenadas con *hash* `bcrypt`.
+- **Recuperación segura:** Generación de códigos de un solo uso (`ABCD-EFGH-JKMN`) almacenados únicamente como *hash*, con vigencia de 30 minutos y cierre automático de sesiones activas al aplicarse; además del flujo estándar por token en `storage/logs/laravel.log` para entorno local.
+- **Protección de endpoints:** Límite de 5 intentos por minuto en autenticación y restablecimiento, mensajes genéricos que no revelan existencia de cuentas, protección CSRF y consultas parametrizadas vía Eloquent ORM.
+- **Cabeceras HTTP defensivas:** `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y `Cache-Control: no-store` en vistas autenticadas.
+
+---
+
+## Estructura del Repositorio
+
+```text
+├── app/
+│   ├── Console/Commands/  Comando ServeCommand (OPcache CLI automático)
+│   ├── Http/
+│   │   ├── Controllers/   11 controladores de dominio + autenticación Breeze
+│   │   ├── Middleware/    CheckRole (RBAC) y cabeceras de seguridad
+│   │   └── Requests/      Validación formal de formularios
+│   └── Models/            13 modelos Eloquent con reglas de dominio
+├── database/
+│   ├── factories/         Fábricas para pruebas automatizadas
+│   ├── migrations/        25 migraciones incrementales (esquema, índices y CHECK)
+│   └── seeders/           Carga inicial de roles, catálogo y proveedores
+├── docs/
+│   ├── diagramas/         23+ fuentes TikZ modulares (secuencia BCE, estados, ER, Gantt)
+│   ├── media/             Diagramas UML, prototipos UI/UX y evidencias de pruebas
+│   ├── tablas/            Tablas modulares (RF/RNF, CUN, CUS, matrices y diccionario)
+│   └── Proyecto.tex       Informe académico completo en LaTeX (APA 7.ª edición)
+├── public/                Assets compilados (Vite) e imágenes de catálogo
+├── resources/             Vistas Blade, Tailwind CSS y Alpine.js
+├── routes/                Rutas web (`web.php`) y autenticación (`auth.php`)
+├── tests/                 26 archivos de pruebas unitarias y funcionales (PHPUnit 12)
+├── AGENTS.md              Guía operativa y convenciones del repositorio
+└── PRD.md                 Documento de Requisitos del Producto
 ```
-├── app/               Modelos Eloquent, controladores MVC, comandos y lógica de negocio
-├── bootstrap/         Archivos de inicio y arranque del framework
-├── config/            Configuración modular de la aplicación
-├── database/          Migraciones, seeders y fábricas de base de datos
-├── docs/              Documento académico de investigación en formato APA 7.ª edición
-│   ├── diagramas/     Fuentes modulares TikZ (secuencia, estados, paquetes, despliegue, ER)
-│   ├── media/         Diagramas UML, prototipos UI/UX y evidencias gráficas
-│   ├── tablas/        Tablas modulares (RF/RNF, CUN, CUS, matrices y diccionario de datos)
-│   └── Proyecto.tex   Código fuente LaTeX del informe completo
-├── public/            Punto de entrada web (index.php) y recursos públicos
-├── resources/         Vistas Blade, hojas de estilo CSS y scripts JS
-├── routes/            Definición de rutas web y consola
-├── storage/           Almacenamiento de archivos temporales, logs y sesiones
-├── tests/             Pruebas automatizadas unitarias y de integración (PHPUnit)
-├── AGENTS.md          Guía operativa y convenciones del repositorio
-├── PRD.md             Documento de Requisitos del Producto (PRD)
-└── .gitignore         Filtros de control de versiones para Laravel y LaTeX
-```
 
-## Modelado de Negocio
+---
 
-### Casos de Uso del Negocio (CUN)
-Especificaciones completas con precondiciones, secuencias, flujos alternativos, postcondiciones y objetivos:
-
-1. **CUN-01:** Gestionar ventas (registrar venta).
-2. **CUN-02:** Gestionar abastecimiento.
-3. **CUN-03:** Controlar inventario.
-4. **CUN-04:** Gestionar devoluciones y cambios.
-5. **CUN-05:** Flujo de venta y reposición (trabajadores del negocio).
-6. **CUN-06:** Flujo de venta y reposición (actores externos).
-
-### Actores del Sistema
-- **Vendedor:** Registro y atención directa de transacciones en tienda.
-- **Administrador:** Gestión de compras, auditoría de stock y configuración.
-- **Cajero:** Cobro de compras, validación de métodos de pago y facturación legal.
-- **Encargado de almacén:** Recepción de mercancía física y control de existencias en bodega.
-
-### Entidades del Negocio
-Usuarios, clientes, categorías, inventario de productos, ventas, detalle\_ventas, devoluciones, compras y detalle\_compras.
-
-### Requerimientos y Trazabilidad
-- **Requerimientos Funcionales (RF):** 31 requerimientos distribuidos en los casos de uso.
-- **Requerimientos No Funcionales (RNF):** 6 requerimientos clave (rendimiento, disponibilidad, seguridad, concurrencia, usabilidad y respaldo).
-- **Matriz de Trazabilidad:** Relación cruzada entre requisitos (RF/RNF), Casos de Uso del Sistema (CUS), entidades del modelo de dominio y prototipos de interfaz.
-
-### Diagramas Desarrollados
-- Diagramas de clases por entidad conceptual.
-- Diagrama de clases de negocio y paquetes arquitectónicos.
-- Diagramas de actividades por cada caso de uso del negocio (CUN-01 al CUN-06).
-- Diagramas de casos de uso del sistema (CUS) clasificados por actor operativo.
-- Diagramas de secuencia del sistema (CUS-01 al CUS-04) bajo el patrón Boundary-Control-Entity (BCE) generados nativamente en TikZ en orientación apaisada/horizontal.
-- Diagramas de estados de entidades y procesos clave (Ventas, Compras, Devoluciones, Inventario, Recepción) renderizados en TikZ.
-- Diagrama de paquetes de software en arquitectura de 3 capas (Presentación, Lógica de Negocio y Dominio) con dependencias dirigidas.
-- Diagrama de despliegue UML (nodos cliente POS/PC, router/firewall, servidor de aplicación Laravel/Apache, servicios externos, servidor MySQL y respaldo en la nube) renderizado nativamente en TikZ.
-- Diagrama de clases del dominio y modelo relacional (10 clases, tipado estricto, multiplicidades y composiciones).
-- Modelo de datos relacional normalizado en TikZ (9 tablas con cardinalidades 1 a N) y diccionario de datos completo.
-- Diagrama de integración y modelo de dominio conceptual.
-- Diagrama de Gantt para la planificación del análisis de requerimientos (Semana 7).
-- Diagrama de Gantt: Cronograma integral de desarrollo del proyecto en Cascada (Semana 13).
-- Diagrama de Gantt del plan de despliegue y pase a producción (Semana 13).
-- Diagrama de despliegue en producción con arquitectura física de tres nodos (Terminales POS/PC, Servidor de aplicaciones Apache/Laravel, Servidor MySQL y respaldo en la nube).
-- Prototipos de pantallas UI/UX (Login, Ventas, Pago, Abastecimiento y Almacén).
-- Diagrama entidad-relación (ERD conceptual).
-
-### Estructura Capitular del Documento Académico (`docs/Proyecto.tex`)
-
-El documento académico sigue estrictamente la guía-plantilla oficial de TECSUP, estructurada en 7 capítulos:
-
-1. **Capítulo 1: Justificación del Proyecto**
-   - 1.1 Planteamiento del problema general y justificación del proyecto.
-   - 1.2 Objetivo general.
-   - 1.3 Objetivos específicos (OE1 al OE4).
-2. **Capítulo 2: Marco Teórico Referencial o Diseño Metodológico**
-   - 2.1 Marco teórico y tecnológico (POO, Arquitectura MVC, Laravel, Eloquent ORM).
-   - 2.2 Explicación metodológica del modelo en cascada (Waterfall).
-3. **Capítulo 3: Desarrollo de la Solución**
-   - 3.1 Primer grupo de entregables (Semana 5): Organización objetivo, actores, trabajadores, CUN y entidades del negocio.
-   - 3.2 Segundo grupo de entregables (Semana 7): Modelo del negocio (Diagramas CUN-01 a CUN-06), Requerimientos Funcionales y No Funcionales, matrices de trazabilidad y especificación de alto y bajo nivel.
-   - 3.3 Tercer grupo de entregables (Semana 09): Prototipos de pantallas (UI/UX) y enlaces a prototipos interactivos.
-   - 3.4 Cuarto grupo de entregables (Semana 10): Casos de uso del sistema (CUS-01 a CUS-04), actores del sistema y demostración del avance de interfaces.
-   - 3.5 Quinto grupo de entregables (Semana 13): Diagramas de diseño (paquetes en 3 capas, despliegue UML, componentes, secuencia BCE en orientación horizontal, diagramas de estados, modelo de dominio relacional, ERD conceptual, modelo de datos normalizado de 9 tablas y diccionario de datos), cronograma del proyecto (diagramas de Gantt) y plan integral de despliegue a producción (arquitectura física en 3 nodos, estrategia piloto, matriz de responsables, pruebas en entorno final, release notes v1.0, capacitación, migración/rollback y análisis de riesgos).
-   - 3.6 Sexto grupo de entregables (Semana 15): Matriz formal de casos de prueba del proyecto (CP-01 a CP-06 con sustento y evidencias).
-4. **Capítulo 4: Conclusiones**
-   - Conclusiones evaluadas en correspondencia directa con los objetivos específicos y la metodología aplicada.
-5. **Capítulo 5: Recomendaciones**
-   - Recomendaciones técnicas y de gestión formuladas en correspondencia biunívoca con las conclusiones.
-6. **Capítulo 6: Referencias Bibliográficas**
-   - Fuentes académicas en estricto cumplimiento del formato APA 7.ª edición.
-7. **Capítulo 7: Anexos**
-   - Anexo 1: Repositorio en GitHub y estrategia de control de versiones.
-   - Anexo 2: Estructura del proyecto Laravel y entorno de ejecución.
-
-## Instalación y Ejecución de la Aplicación
-
-Para desplegar y ejecutar localmente la aplicación Laravel:
+## Instalación y Puesta en Marcha
 
 ### Requisitos Previos
-- **PHP 8.4** o superior, con las extensiones `pdo_mysql`, `mbstring` y `bcmath`.
-- **Composer 2.x**.
-- **Node.js 20+ y npm** (para compilar los estilos y scripts con Vite).
-- **MySQL 8.0** (o MariaDB 10.2+).
 
-### Pasos de Configuración
+- **PHP 8.4** o superior (con extensiones `pdo_mysql`, `mbstring`, `bcmath` y `openssl`).
+- **Composer 2.x**.
+- **Node.js 20+** y **npm**.
+- **MySQL 8.0** o **MariaDB 10.2+**.
+
+### Configuración Local
 
 1. **Clonar el repositorio:**
    ```bash
@@ -193,80 +163,91 @@ Para desplegar y ejecutar localmente la aplicación Laravel:
    npm run build
    ```
 
-3. **Configurar el entorno y generar la clave de la aplicación:**
+3. **Configurar variables de entorno y clave de aplicación:**
    ```bash
    cp .env.example .env
    php artisan key:generate
    ```
 
-4. **Crear la base de datos** `bd_mundojuguete` en MySQL y, si es necesario, ajustar
-   `DB_USERNAME` y `DB_PASSWORD` en el archivo `.env`:
+4. **Crear la base de datos en MySQL / MariaDB** y configurar `DB_CONNECTION`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` en `.env`:
    ```sql
    CREATE DATABASE bd_mundojuguete CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-5. **Crear las tablas y cargar los datos de demostración:**
+5. **Ejecutar migraciones y datos iniciales:**
    ```bash
    php artisan migrate --seed
    ```
 
-6. **Iniciar el servidor local de desarrollo:**
+6. **Iniciar el servidor de desarrollo:**
    ```bash
    php artisan serve
    ```
-   La aplicación quedará accesible en `http://localhost:8000`.
+   La aplicación quedará disponible en `http://127.0.0.1:8000`.
 
 ### Cuentas Iniciales y Control de Acceso
 
-Por buenas prácticas de seguridad, este documento no publica credenciales de acceso. Al ejecutar `php artisan migrate --seed` en un entorno local de desarrollo, el seeder `database/seeders/UserSeeder.php` crea automáticamente una cuenta inicial por cada rol operativo:
+Por buenas prácticas de seguridad, este documento no publica credenciales de acceso. Al ejecutar `php artisan migrate --seed` en un entorno local de desarrollo, `database/seeders/UserSeeder.php` inicializa una cuenta por cada uno de los cuatro roles operativos (`Administrador`, `Vendedor`, `Cajero` y `Encargado de almacén`).
 
-- **Administrador:** acceso integral, gestión de usuarios, proveedores y control de inventario (Kardex).
-- **Vendedor:** punto de venta (POS), registro de clientes y atención de devoluciones.
-- **Cajero:** bandeja de cobros, resumen diario de caja y emisión de comprobantes.
-- **Encargado de almacén:** mantenimiento de inventario, órdenes de abastecimiento y recepción de mercadería.
+> No existe registro público: todas las cuentas nuevas se administran desde el módulo **Usuarios**. Antes de un despliegue en pruebas o producción, ajuste o rote las credenciales iniciales desde el panel de administración.
 
-> No existe registro público: las cuentas nuevas las crea el administrador desde el módulo **Usuarios**. Para entornos de pruebas o producción, configure y rote las contraseñas desde el módulo de administración o directamente en el seeder local antes de sembrar la base de datos.
+---
 
-### Pruebas Automatizadas
+## Pruebas Automatizadas y Calidad
+
+La suite de pruebas automatizadas cubre autenticación, control de roles, integridad de base de datos, flujos transaccionales de ventas/caja/abastecimiento/devoluciones, control de inventario (Kardex, mermas y auditorías) y cabeceras de seguridad:
 
 ```bash
-php artisan test
+composer test
 ```
 
-Por defecto las pruebas usan SQLite en memoria. Para ejecutarlas contra MySQL (donde
-además se validan las restricciones `CHECK`), cree una base de datos de prueba y exporte
-las variables antes de correrlas:
+Por defecto, PHPUnit ejecuta la suite sobre SQLite en memoria. Para validar también las restricciones `CHECK` y el comportamiento nativo en MySQL:
 
 ```bash
 DB_CONNECTION=mysql DB_DATABASE=bd_mundojuguete_test php artisan test
 ```
 
-GitHub Actions ejecuta ambas variantes en cada *push* a `main` y en cada *pull request*
-(`.github/workflows/tests.yml`).
+El flujo de Integración Continua en `.github/workflows/tests.yml` ejecuta ambas variantes automáticamente en cada *push* a `main` y en cada *pull request*.
 
-## Conclusiones y Recomendaciones
+---
 
-El documento expone conclusiones fundamentales sobre la utilidad del modelado del
-negocio para comprender los flujos actuales de la tienda y definir los
-requerimientos del sistema. Asimismo, se establecen recomendaciones orientadas a 
-las validaciones estrictas de stock, auditorías, automatización de reportes y 
-la inducción operativa del personal.
+## Documentación Académica (LaTeX)
 
-## Estrategia de Control de Versiones (GIT)
+El informe técnico-académico ubicado en `docs/Proyecto.tex` sigue el formato **APA 7.ª edición** (A4, márgenes de 2.5 cm, fuente sans-serif 12 pt, doble espacio) y está estructurado en **7 capítulos**:
 
-El proyecto se gestiona de forma colaborativa a través de un repositorio en GitHub, 
-con un historial superior a **150 commits**. Los mensajes siguen el formato
-`tipo(alcance): descripción` (`feat`, `fix`, `docs`, `test`, `chore`, `ci`...), con un commit por cada cambio relevante. Se utiliza un archivo `.gitignore` para mantener 
-el repositorio limpio de metadatos locales y la presente documentación como base del desarrollo del sistema.
+1. **Capítulo 1:** Justificación del proyecto, planteamiento del problema, objetivo general y objetivos específicos (OE1–OE4).
+2. **Capítulo 2:** Marco teórico-tecnológico y metodología de desarrollo en Cascada (*Waterfall*).
+3. **Capítulo 3:** Desarrollo integral de la solución por entregables (Semanas 5, 7, 9, 10, 13 y 15): modelo de negocio (CUN-01 a CUN-06), 31 RF y 6 RNF con matrices de trazabilidad, prototipos UI/UX, CUS-01 a CUS-06, diagramas de secuencia BCE, estados, componentes, paquetes en 3 capas, despliegue en producción, modelo relacional con diccionario de datos, cronogramas Gantt, plan de despliegue y matriz de pruebas (16 casos de prueba `CP-001` a `CP-016`, registro de defectos `D-001` a `D-008` y pruebas de seguridad `S-01` a `S-04`).
+4. **Capítulo 4:** Conclusiones alineadas con los objetivos específicos.
+5. **Capítulo 5:** Recomendaciones técnicas y de gestión.
+6. **Capítulo 6:** Referencias bibliográficas en formato APA 7.
+7. **Capítulo 7:** Anexos (repositorio GitHub, estrategia de versionamiento y arquitectura del proyecto Laravel).
 
-> **Nota para colaboradores:** Antes de integrar código o realizar modificaciones, **ejecute siempre `git pull`** 
-> para sincronizar los cambios más recientes. Esta práctica previene conflictos de integración y sobreescritura accidental.
+### Compilación local del documento LaTeX
 
-## Instrucciones para Asistentes de IA
+Desde el directorio `docs/`, ejecute `pdflatex` dos veces (para actualizar índices y referencias cruzadas) hacia un directorio temporal ignorado por Git:
 
-Este repositorio incluye la guía operativa `AGENTS.md` en la raíz con las convenciones de arquitectura, pruebas, compilación LaTeX y control de versiones del equipo, garantizando que cualquier contribución mantenga la coherencia técnica y el formato académico APA 7.ª edición.
+```bash
+cd docs
+pdflatex -interaction=nonstopmode -halt-on-error -output-directory=scratch/build Proyecto.tex
+pdflatex -interaction=nonstopmode -halt-on-error -output-directory=scratch/build Proyecto.tex
+```
 
-## Equipo de Desarrollo
+---
+
+## Flujo de Trabajo y Control de Versiones
+
+- El proyecto supera los **195 commits** en `main` bajo la convención **Conventional Commits** en español (`feat`, `fix`, `perf`, `docs`, `test`, `refactor`, `ci`), manteniendo commits atómicos por cambio funcional.
+- Los artefactos generados (`public/build`, `docs/*.pdf`, archivos auxiliares de LaTeX y `vendor/`) se excluyen mediante `.gitignore`.
+- Las convenciones técnicas y reglas de colaboración del equipo se centralizan en `AGENTS.md`.
+
+> **Nota para colaboradores:** Ejecute `git pull` antes de iniciar cambios y verifique `composer test` antes de abrir un *pull request* hacia `main`.
+
+---
+
+## Equipo, Institución y Referencias
+
+### Equipo de Desarrollo
 
 - Gerar Rodrigo Camma Baldeon
 - Hugo Ernesto Florez Merma
@@ -274,23 +255,13 @@ Este repositorio incluye la guía operativa `AGENTS.md` en la raíz con las conv
 - Samuel A. Llallacachi Salhua
 - Simon Rodriguez Anculle
 
-**Institución:** TECSUP · Arequipa, Perú — 2026 · Ciclo III
+**Institución:** Instituto Tecnológico Superior TECSUP · Arequipa, Perú — 2026 (Ciclo III)  
+**Docente:** Ing. Claudio Olanda Saavedra  
+**Repositorio:** <https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado>
 
-**Cursos:** Ingeniería de Requerimientos y Diseño de Software (Docente: Olanda Saavedra, Claudio) · Base de Datos Avanzado · Desarrollo de Aplicaciones en Internet
-
-## Enlaces
-
-- **Repositorio GitHub:** <https://github.com/gerargram2006/Sistema-de-Gestion-de-para-Inventario-Juegeteria-Avanzado.git>
-
-## Referencias
+### Referencias Principales
 
 - Laravel. (2026). *Laravel 13.x documentation*. <https://laravel.com/docs/13.x>
 - Oracle Corporation. (2026). *MySQL 8.0 reference manual*. <https://dev.mysql.com/doc/refman/8.0/en/>
 - Pressman, R. S., y Maxim, B. R. (2021). *Ingeniería del software: Un enfoque práctico* (9.ª ed.). McGraw-Hill Education.
 - Wiegers, K., y Beatty, J. (2013). *Software requirements* (3.ª ed.). Microsoft Press.
-
-## Créditos
-
-Material audiovisual de apoyo para la configuración del entorno LaTeX en Visual Studio Code:
-
-- Ayudantías. (s. f.). *Cómo instalar LaTeX en VSCode* [Video]. YouTube. [https://www.youtube.com/watch?v=9w7eb56bF7Y](https://www.youtube.com/watch?v=9w7eb56bF7Y)

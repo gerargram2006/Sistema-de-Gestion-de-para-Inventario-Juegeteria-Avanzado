@@ -58,7 +58,7 @@
                                 </button>
                             </div>
                             <p class="text-xs text-indigo-700 mt-3">
-                                El trabajador lo usa en <span class="font-semibold">{{ route('password.request') }}</span>
+                                El trabajador lo usa en <span class="font-semibold">{{ route('password.restablecer.create') }}</span>
                                 para definir su nueva contraseña.
                             </p>
                         </div>

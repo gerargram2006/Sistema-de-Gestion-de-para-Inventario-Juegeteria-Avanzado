@@ -37,5 +37,14 @@
                 {{ __('Generar enlace de recuperación') }}
             </x-primary-button>
         </div>
+
+        <div class="mt-5 pt-4 border-t border-gray-100 text-center">
+            <p class="text-xs text-gray-500">
+                ¿El administrador te entregó un código de un solo uso?
+                <a href="{{ route('password.restablecer.create') }}" class="font-semibold text-indigo-600 hover:text-indigo-800 underline">
+                    Restablecer con código
+                </a>
+            </p>
+        </div>
     </form>
 </x-guest-layout>

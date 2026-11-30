@@ -34,8 +34,8 @@
 
             const normalizarItem = (item) => ({
                 id_producto: item?.id_producto ? String(item.id_producto) : '',
-                cantidad: Number(item?.cantidad ?? 10),
-                precio_costo: Number(item?.precio_costo ?? 25.00),
+                cantidad: Math.max(1, Number(item?.cantidad ?? 10) || 1),
+                precio_costo: Math.max(0.01, Number(item?.precio_costo ?? 25.00) || 0.01),
             });
 
             return {
@@ -47,8 +47,8 @@
 
                 totalOrden() {
                     return this.items.reduce((acc, item) => {
-                        const cant = Number(item.cantidad) || 0;
-                        const costo = Number(item.precio_costo) || 0;
+                        const cant = Math.max(0, Number(item.cantidad) || 0);
+                        const costo = Math.max(0, Number(item.precio_costo) || 0);
                         return acc + (cant * costo);
                     }, 0);
                 },
@@ -425,12 +425,12 @@
 
                             <div class="col-span-3">
                                 <label class="text-[10px] text-gray-500 block">Cant. a pedir</label>
-                                <input type="number" :name="'items[' + index + '][cantidad]'" x-model.number="item.cantidad" min="1" class="w-full text-xs border-gray-300 rounded" required />
+                                <input type="number" inputmode="numeric" :name="'items[' + index + '][cantidad]'" x-model.number="item.cantidad" min="1" step="1" class="w-full text-xs border-gray-300 rounded" required />
                             </div>
 
                             <div class="col-span-3">
                                 <label class="text-[10px] text-gray-500 block">Costo Unit (S/.)</label>
-                                <input type="number" step="0.01" :name="'items[' + index + '][precio_costo]'" x-model.number="item.precio_costo" min="0.01" class="w-full text-xs border-gray-300 rounded" required />
+                                <input type="number" inputmode="decimal" step="0.01" :name="'items[' + index + '][precio_costo]'" x-model.number="item.precio_costo" min="0.01" class="w-full text-xs border-gray-300 rounded" required />
                             </div>
 
                             <div class="col-span-1 text-center pt-3">

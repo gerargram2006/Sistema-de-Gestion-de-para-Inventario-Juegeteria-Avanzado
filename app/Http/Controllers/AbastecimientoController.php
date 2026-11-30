@@ -70,6 +70,9 @@ class AbastecimientoController extends Controller
             'es_urgente' => 'nullable|boolean',
             'autorizacion_extraordinaria' => 'nullable|boolean',
             'observaciones' => 'nullable|string|max:500',
+        ], [
+            'items.*.cantidad.min' => 'La cantidad a pedir debe ser mayor o igual a 1.',
+            'items.*.precio_costo.min' => 'El costo unitario debe ser un monto positivo mayor a S/ 0.00.',
         ]);
 
         $totalOrden = collect($validated['items'])->sum(fn ($i) => $i['cantidad'] * $i['precio_costo']);

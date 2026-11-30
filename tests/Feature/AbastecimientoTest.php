@@ -168,4 +168,31 @@ class AbastecimientoTest extends TestCase
 
         $this->assertDatabaseCount('compras', 0);
     }
+
+    public function test_no_se_puede_emitir_una_orden_con_costo_o_cantidad_negativa(): void
+    {
+        $almacenero = User::factory()->rol(User::ROL_ALMACENERO)->create();
+        $categoria = Categoria::create(['nombre' => 'Didácticos', 'estado' => 'activo']);
+        $producto = Producto::create([
+            'id_categoria' => $categoria->id_categoria,
+            'sku' => 'JUG-DID-002',
+            'nombre' => 'Rompecabezas 3D',
+            'precio' => 55.00,
+            'stock_actual' => 2,
+            'stock_minimo' => 5,
+            'estado' => 'stock bajo',
+        ]);
+        $proveedor = Proveedor::create([
+            'razon_social' => 'Proveedor Activo SAC',
+            'ruc' => '20987654321',
+            'activo' => true,
+        ]);
+
+        $this->actingAs($almacenero)->post('/abastecimiento/orden', [
+            'id_proveedor' => $proveedor->id_proveedor,
+            'items' => [['id_producto' => $producto->id_producto, 'cantidad' => -5, 'precio_costo' => -88]],
+        ])->assertSessionHasErrors(['items.0.cantidad', 'items.0.precio_costo']);
+
+        $this->assertDatabaseCount('compras', 0);
+    }
 }

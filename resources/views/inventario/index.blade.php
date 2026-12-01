@@ -199,7 +199,8 @@
 
                                             <!-- Modal Editar Producto -->
                                             <x-modal name="modal-editar-{{ $producto->id_producto }}" :show="false" focusable>
-                                                <form method="POST" action="{{ route('inventario.update', $producto->id_producto) }}" class="p-6">
+                                                <form method="POST" action="{{ route('inventario.update', $producto->id_producto) }}" enctype="multipart/form-data" class="p-6"
+                                                    x-data="{ previewUrl: @js($producto->rutaImagen() ? asset($producto->rutaImagen()) : null) }">
                                                     @csrf
                                                     @method('PUT')
                                                     <h3 class="text-lg font-bold text-gray-900 mb-1">
@@ -237,6 +238,27 @@
                                                         <div>
                                                             <x-input-label for="edit_minimo_{{ $producto->id_producto }}" :value="__('Stock Mínimo (Alerta)')" />
                                                             <x-text-input id="edit_minimo_{{ $producto->id_producto }}" name="stock_minimo" type="number" min="1" class="mt-1 block w-full" value="{{ $producto->stock_minimo }}" required />
+                                                        </div>
+
+                                                        <div class="sm:col-span-2">
+                                                            <x-input-label for="edit_imagen_{{ $producto->id_producto }}" :value="__('Imagen del Juguete (Opcional)')" />
+                                                            <div class="mt-1.5 flex items-center gap-4 p-3 rounded-xl border border-dashed border-gray-300 bg-gray-50/70">
+                                                                <div class="w-16 h-16 rounded-lg bg-white border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                                                                    <template x-if="previewUrl">
+                                                                        <img :src="previewUrl" alt="Vista previa" class="w-full h-full object-contain p-1">
+                                                                    </template>
+                                                                    <template x-if="!previewUrl">
+                                                                        <x-icon name="photo" class="w-7 h-7 text-gray-300" />
+                                                                    </template>
+                                                                </div>
+                                                                <div class="flex-1 min-w-0">
+                                                                    <input id="edit_imagen_{{ $producto->id_producto }}" name="imagen" type="file"
+                                                                        accept="image/jpeg,image/png,image/webp"
+                                                                        @change="const file = $event.target.files[0]; previewUrl = file ? URL.createObjectURL(file) : previewUrl;"
+                                                                        class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                                                                    <p class="text-[11px] text-gray-500 mt-1">Formatos: JPG, PNG o WEBP (máx. 2 MB). Deja vacío para conservar la actual.</p>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
 
@@ -276,8 +298,8 @@
 
     @if(Auth::user()->tieneRol('administrador', 'almacenero'))
         <!-- Modal Nuevo Producto -->
-        <x-modal name="modal-crear-producto" :show="$errors->hasAny(['sku', 'id_categoria', 'nombre', 'precio', 'stock_actual', 'stock_minimo']) && old('_origen') === 'crear_producto'" focusable>
-            <form method="POST" action="{{ route('inventario.store') }}" class="p-6">
+        <x-modal name="modal-crear-producto" :show="$errors->hasAny(['sku', 'id_categoria', 'nombre', 'precio', 'stock_actual', 'stock_minimo', 'imagen']) && old('_origen') === 'crear_producto'" focusable>
+            <form method="POST" action="{{ route('inventario.store') }}" enctype="multipart/form-data" class="p-6" x-data="{ previewUrl: null }">
                 @csrf
                 <input type="hidden" name="_origen" value="crear_producto">
                 <h3 class="text-lg font-bold text-gray-900 mb-2">
@@ -319,6 +341,28 @@
                     <div class="sm:col-span-2">
                         <x-input-label for="new_minimo" :value="__('Stock Mínimo (Umbral para Alerta Crítica)')" />
                         <x-text-input id="new_minimo" name="stock_minimo" type="number" min="1" :value="old('_origen') === 'crear_producto' ? old('stock_minimo', 5) : 5" class="mt-1 block w-full" required />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <x-input-label for="new_imagen" :value="__('Imagen del Juguete (Opcional)')" />
+                        <div class="mt-1.5 flex items-center gap-4 p-3 rounded-xl border border-dashed border-gray-300 bg-gray-50/70">
+                            <div class="w-16 h-16 rounded-lg bg-white border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                                <template x-if="previewUrl">
+                                    <img :src="previewUrl" alt="Vista previa" class="w-full h-full object-contain p-1">
+                                </template>
+                                <template x-if="!previewUrl">
+                                    <x-icon name="photo" class="w-7 h-7 text-gray-300" />
+                                </template>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <input id="new_imagen" name="imagen" type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    @change="const file = $event.target.files[0]; previewUrl = file ? URL.createObjectURL(file) : null;"
+                                    class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                                <p class="text-[11px] text-gray-500 mt-1">Formatos permitidos: JPG, PNG o WEBP (máx. 2 MB).</p>
+                                <x-input-error :messages="$errors->get('imagen')" class="mt-1" />
+                            </div>
+                        </div>
                     </div>
                 </div>
 

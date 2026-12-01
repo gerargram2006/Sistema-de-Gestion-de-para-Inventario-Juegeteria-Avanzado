@@ -98,6 +98,34 @@ class Producto extends Model
     }
 
     /**
+     * Limpia la cache en memoria de imagenes para reflejar subidas recientes.
+     */
+    public static function limpiarCacheImagenes(): void
+    {
+        self::$mapaImagenes = null;
+    }
+
+    /**
+     * Elimina cualquier imagen previa del juguete en public/images/productos/.
+     */
+    public function eliminarImagenesPrevias(): void
+    {
+        $directorio = public_path('images/productos');
+        if (! is_dir($directorio)) {
+            return;
+        }
+
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+            $ruta = $directorio . DIRECTORY_SEPARATOR . "{$this->sku}.{$ext}";
+            if (is_file($ruta)) {
+                @unlink($ruta);
+            }
+        }
+
+        self::limpiarCacheImagenes();
+    }
+
+    /**
      * Juguete dado de baja del catalogo: no se vende ni se sugiere reponerlo,
      * pero se conserva por su historial de ventas y compras.
      */

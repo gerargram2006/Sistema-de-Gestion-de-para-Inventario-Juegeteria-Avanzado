@@ -7,7 +7,9 @@ use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
 class InventarioController extends Controller
@@ -55,10 +57,11 @@ class InventarioController extends Controller
             'precio' => 'required|numeric|min:0.1|max:99999999.99',
             'stock_actual' => 'required|integer|min:0|max:1000000',
             'stock_minimo' => 'required|integer|min:1|max:1000000',
-        ]);
+            'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], $this->mensajesImagen());
 
-        DB::transaction(function () use ($validated, $request) {
-            $producto = new Producto($validated);
+        $producto = DB::transaction(function () use ($validated, $request) {
+            $producto = new Producto(Arr::except($validated, ['imagen']));
             $producto->actualizarEstadoStock();
             $producto->save();
 
@@ -74,7 +77,11 @@ class InventarioController extends Controller
                     $request->user()?->id,
                 );
             }
+
+            return $producto;
         });
+
+        $this->guardarImagen($request, $producto);
 
         return redirect()->route('inventario.index')->with('success', 'Juguete registrado exitosamente en el catálogo.');
     }
@@ -87,13 +94,14 @@ class InventarioController extends Controller
             'precio' => 'required|numeric|min:0.1|max:99999999.99',
             'stock_actual' => 'required|integer|min:0|max:1000000',
             'stock_minimo' => 'required|integer|min:1|max:1000000',
-        ]);
+            'imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], $this->mensajesImagen());
 
         DB::transaction(function () use ($validated, $producto, $request) {
             $productoBloqueado = Producto::lockForUpdate()->findOrFail($producto->id_producto);
             $stockAnterior = $productoBloqueado->stock_actual;
 
-            $productoBloqueado->fill($validated);
+            $productoBloqueado->fill(Arr::except($validated, ['imagen']));
             $productoBloqueado->actualizarEstadoStock();
             $productoBloqueado->save();
 
@@ -112,7 +120,46 @@ class InventarioController extends Controller
             }
         });
 
+        $this->guardarImagen($request, $producto);
+
         return redirect()->route('inventario.index')->with('success', 'Datos del producto actualizados correctamente.');
+    }
+
+    /**
+     * Guarda o reemplaza la foto del juguete en public/images/productos/{SKU}.{ext}.
+     */
+    private function guardarImagen(Request $request, Producto $producto): void
+    {
+        if (! $request->hasFile('imagen')) {
+            return;
+        }
+
+        $archivo = $request->file('imagen');
+        $extension = strtolower($archivo->getClientOriginalExtension() ?: $archivo->extension() ?: 'jpg');
+        if ($extension === 'jpeg') {
+            $extension = 'jpg';
+        }
+
+        $directorio = public_path('images/productos');
+        File::ensureDirectoryExists($directorio);
+
+        $producto->eliminarImagenesPrevias();
+        $archivo->move($directorio, "{$producto->sku}.{$extension}");
+        Producto::limpiarCacheImagenes();
+    }
+
+    /**
+     * Mensajes de validación en español para la subida de imágenes.
+     *
+     * @return array<string, string>
+     */
+    private function mensajesImagen(): array
+    {
+        return [
+            'imagen.image' => 'El archivo seleccionado debe ser una imagen válida.',
+            'imagen.mimes' => 'La imagen debe estar en formato JPG, PNG o WEBP.',
+            'imagen.max' => 'La imagen no debe superar los 2 MB.',
+        ];
     }
 
     /**

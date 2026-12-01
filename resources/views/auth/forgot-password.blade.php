@@ -1,8 +1,16 @@
 <x-guest-layout>
     <div class="mb-4 text-center">
-        <h2 class="text-xl font-extrabold text-gray-900">Recuperar contraseña</h2>
+        <h2 class="text-xl font-extrabold text-gray-900">Recuperar contraseña (Administrador)</h2>
         <p class="text-xs text-gray-500 mt-1">
-            ¿Olvidaste tu contraseña? Ingresa tu correo electrónico y generaremos un enlace con token de recuperación para que puedas establecer una nueva clave.
+            Esta función es exclusiva para la cuenta de <strong>Administrador</strong>. Ingresa tu correo para generar un enlace de recuperación.
+        </p>
+    </div>
+
+    <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex gap-2">
+        <x-icon name="lock-closed" class="w-5 h-5 shrink-0 text-amber-600" />
+        <p>
+            <strong>¿Eres vendedor, cajero o almacenero?</strong> Solicita al administrador un código de un solo uso y úsalo en
+            <a href="{{ route('password.restablecer.create') }}" class="font-bold underline hover:text-amber-950">Restablecer con código</a>.
         </p>
     </div>
 

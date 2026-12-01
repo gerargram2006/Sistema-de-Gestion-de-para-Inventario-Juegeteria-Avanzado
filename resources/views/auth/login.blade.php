@@ -37,12 +37,19 @@
             </label>
         </div>
 
-        <div class="flex items-center justify-between mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-xs text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('¿Olvidaste tu contraseña?') }}
-                </a>
-            @endif
+        <div class="flex items-center justify-between mt-4 gap-2">
+            <div class="flex flex-col gap-1">
+                @if (Route::has('password.restablecer.create'))
+                    <a class="underline text-xs text-indigo-600 hover:text-indigo-800 font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.restablecer.create') }}">
+                        {{ __('Restablecer con código') }}
+                    </a>
+                @endif
+                @if (Route::has('password.request'))
+                    <a class="underline text-xs text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
+                        {{ __('¿Olvidaste tu contraseña? (Solo Admin)') }}
+                    </a>
+                @endif
+            </div>
 
             <x-primary-button class="ms-3">
                 {{ __('Ingresar') }}

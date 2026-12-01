@@ -24,18 +24,30 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->rol(User::ROL_ADMINISTRADOR)->create();
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_non_admin_user_cannot_request_password_reset_link(): void
+    {
+        Notification::fake();
+
+        $vendedor = User::factory()->rol(User::ROL_VENDEDOR)->create();
+
+        $response = $this->post('/forgot-password', ['email' => $vendedor->email]);
+
+        $response->assertSessionHasErrors('email');
+        Notification::assertNothingSent();
+    }
+
     public function test_reset_password_screen_can_be_rendered(): void
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->rol(User::ROL_ADMINISTRADOR)->create();
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -52,7 +64,7 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $user = User::factory()->rol(User::ROL_ADMINISTRADOR)->create();
 
         $this->post('/forgot-password', ['email' => $user->email]);
 
@@ -77,7 +89,7 @@ class PasswordResetTest extends TestCase
     public function test_reset_password_generates_link_without_markdown_error_and_logs_url(): void
     {
         config(['mail.default' => 'log']);
-        $user = User::factory()->create(['estado' => User::ESTADO_ACTIVO]);
+        $user = User::factory()->rol(User::ROL_ADMINISTRADOR)->create(['estado' => User::ESTADO_ACTIVO]);
 
         $response = $this->post('/forgot-password', ['email' => $user->email]);
 

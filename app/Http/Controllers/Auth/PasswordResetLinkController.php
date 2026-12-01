@@ -28,11 +28,18 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        // Verifica si el usuario está inactivo antes de emitir el enlace
+        // Verifica que el usuario exista, esté activo y tenga rol de administrador
         $user = User::where('email', $request->email)->first();
         if ($user && ! $user->estaActivo()) {
             return back()->withInput($request->only('email'))
                 ->withErrors(['email' => __('passwords.user')]);
+        }
+
+        if ($user && ! $user->esAdministrador()) {
+            return back()->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => 'Esta función es solamente para el administrador. Si eres trabajador, solicita un código de un solo uso al administrador.',
+                ]);
         }
 
         $status = Password::sendResetLink(

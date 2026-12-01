@@ -16,8 +16,11 @@
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('password.restablecer') }}">
+    <form method="POST" action="{{ route('password.restablecer') }}"
+        x-data="controlBloqueo({{ (int) session('bloqueo_segundos', 0) }})">
         @csrf
+
+        <x-bloqueo-intentos />
 
         <div>
             <x-input-label for="usuario" :value="__('Usuario o correo')" />
@@ -54,8 +57,9 @@
                 Volver al inicio de sesión
             </a>
 
-            <x-primary-button>
-                {{ __('Guardar contraseña') }}
+            <x-primary-button x-bind:disabled="bloqueado" x-bind:class="bloqueado ? 'opacity-50 cursor-not-allowed' : ''">
+                <span x-show="! bloqueado">{{ __('Guardar contraseña') }}</span>
+                <span x-show="bloqueado" x-cloak x-text="'Espera ' + formatoTiempo(segundosRestantes)"></span>
             </x-primary-button>
         </div>
 

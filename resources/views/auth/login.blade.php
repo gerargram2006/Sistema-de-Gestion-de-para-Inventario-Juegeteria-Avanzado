@@ -7,8 +7,11 @@
         <p class="text-xs text-gray-500 mt-1">Inicia sesión para acceder al sistema de inventario y ventas</p>
     </div>
 
-    <form method="POST" action="{{ route('login') }}" autocomplete="off">
+    <form method="POST" action="{{ route('login') }}" autocomplete="off"
+        x-data="controlBloqueo({{ (int) session('bloqueo_segundos', 0) }})">
         @csrf
+
+        <x-bloqueo-intentos />
 
         <!-- Email Address -->
         <div>
@@ -51,8 +54,9 @@
                 @endif
             </div>
 
-            <x-primary-button class="ms-3">
-                {{ __('Ingresar') }}
+            <x-primary-button class="ms-3" x-bind:disabled="bloqueado" x-bind:class="bloqueado ? 'opacity-50 cursor-not-allowed' : ''">
+                <span x-show="! bloqueado">{{ __('Ingresar') }}</span>
+                <span x-show="bloqueado" x-cloak x-text="'Espera ' + formatoTiempo(segundosRestantes)"></span>
             </x-primary-button>
         </div>
     </form>

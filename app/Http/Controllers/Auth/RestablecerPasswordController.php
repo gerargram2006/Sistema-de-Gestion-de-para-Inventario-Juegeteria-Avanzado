@@ -71,6 +71,13 @@ class RestablecerPasswordController extends Controller
         if (! $token) {
             RateLimiter::hit($this->clave($request), self::BLOQUEO_SEGUNDOS);
 
+            $restantes = RateLimiter::remaining($this->clave($request), self::INTENTOS_MAXIMOS);
+            if ($restantes === 0) {
+                session()->flash('bloqueo_segundos', RateLimiter::availableIn($this->clave($request)));
+            } else {
+                session()->flash('intentos_restantes', $restantes);
+            }
+
             Log::warning('Intento fallido de restablecimiento de contraseña', [
                 'usuario' => $identificador,
                 'ip' => $request->ip(),
@@ -118,9 +125,12 @@ class RestablecerPasswordController extends Controller
             return;
         }
 
+        $segundos = RateLimiter::availableIn($this->clave($request));
+        session()->flash('bloqueo_segundos', $segundos);
+
         throw ValidationException::withMessages([
             'token' => trans('auth.throttle', [
-                'seconds' => $segundos = RateLimiter::availableIn($this->clave($request)),
+                'seconds' => $segundos,
                 'minutes' => ceil($segundos / 60),
             ]),
         ]);

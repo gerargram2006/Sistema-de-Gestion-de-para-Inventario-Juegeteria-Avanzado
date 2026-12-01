@@ -66,4 +66,32 @@ document.addEventListener('input', (event) => {
     }
 });
 
+window.controlBloqueo = (segundosIniciales = 0) => ({
+    totalSegundos: Math.max(0, Number(segundosIniciales) || 0),
+    segundosRestantes: Math.max(0, Number(segundosIniciales) || 0),
+    timer: null,
+    get bloqueado() {
+        return this.segundosRestantes > 0;
+    },
+    init() {
+        if (this.segundosRestantes > 0) {
+            this.timer = setInterval(() => {
+                if (this.segundosRestantes > 1) {
+                    this.segundosRestantes--;
+                } else {
+                    this.segundosRestantes = 0;
+                    clearInterval(this.timer);
+                }
+            }, 1000);
+        }
+    },
+    formatoTiempo(seg) {
+        const min = Math.floor(seg / 60);
+        const s = seg % 60;
+        return min > 0
+            ? `${String(min).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : `${s}s`;
+    },
+});
+
 Alpine.start();

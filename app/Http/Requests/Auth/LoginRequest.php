@@ -45,6 +45,13 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
+            $restantes = RateLimiter::remaining($this->throttleKey(), 5);
+            if ($restantes === 0) {
+                session()->flash('bloqueo_segundos', RateLimiter::availableIn($this->throttleKey()));
+            } else {
+                session()->flash('intentos_restantes', $restantes);
+            }
+
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
             ]);
@@ -76,6 +83,7 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
+        session()->flash('bloqueo_segundos', $seconds);
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [

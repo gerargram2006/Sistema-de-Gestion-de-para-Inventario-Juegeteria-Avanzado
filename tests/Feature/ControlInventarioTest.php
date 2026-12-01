@@ -11,6 +11,7 @@ use App\Models\Proveedor;
 use App\Models\User;
 use App\Models\Venta;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ControlInventarioTest extends TestCase
@@ -200,5 +201,51 @@ class ControlInventarioTest extends TestCase
 
         $this->assertSame('Prueba HasOne', $producto->fresh()->ultimoMovimiento->motivo);
         $this->assertNull($cliente->ultimaVenta);
+    }
+
+    public function test_administrador_puede_adjuntar_foto_de_evidencia_en_merma_o_auditoria(): void
+    {
+        $pngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $rutaArchivo = null;
+
+        try {
+            $this->actingAs($this->admin)->post('/control-inventario/ajuste', [
+                'id_producto' => $this->producto->id_producto,
+                'operacion' => 'merma',
+                'cantidad_merma' => 2,
+                'motivo' => 'Caja dañada en exhibición',
+                'evidencia' => UploadedFile::fake()->createWithContent('evidencia.png', $pngBytes),
+            ])->assertRedirect('/control-inventario');
+
+            $mov = MovimientoInventario::where('id_producto', $this->producto->id_producto)
+                ->where('tipo', MovimientoInventario::TIPO_MERMA)
+                ->latest('id_movimiento')
+                ->firstOrFail();
+
+            $rutaRelativa = $mov->rutaEvidencia();
+            $this->assertNotNull($rutaRelativa);
+            $rutaArchivo = public_path($rutaRelativa);
+            $this->assertFileExists($rutaArchivo);
+
+            $this->actingAs($this->admin)->get('/control-inventario')
+                ->assertOk()
+                ->assertSee('Ver evidencia');
+        } finally {
+            if ($rutaArchivo && is_file($rutaArchivo)) {
+                @unlink($rutaArchivo);
+            }
+            MovimientoInventario::limpiarCacheEvidencias();
+        }
+    }
+
+    public function test_rechaza_archivo_no_valido_como_evidencia_de_auditoria(): void
+    {
+        $this->actingAs($this->admin)->post('/control-inventario/ajuste', [
+            'id_producto' => $this->producto->id_producto,
+            'operacion' => 'merma',
+            'cantidad_merma' => 1,
+            'motivo' => 'Prueba de archivo inválido',
+            'evidencia' => UploadedFile::fake()->create('evidencia.pdf', 100, 'application/pdf'),
+        ])->assertSessionHasErrors('evidencia');
     }
 }

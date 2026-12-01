@@ -11,6 +11,7 @@ use App\Models\Venta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -164,14 +165,20 @@ class ControlInventarioController extends Controller
             'stock_minimo' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'cantidad_merma' => ['required_if:operacion,merma', 'nullable', 'integer', 'min:1', 'max:1000000'],
             'motivo' => ['required', 'string', 'min:4', 'max:255'],
+            'evidencia' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'stock_fisico.required_if' => 'Indique el conteo físico verificado en bodega.',
             'cantidad_merma.required_if' => 'Indique cuántas unidades corresponden a la merma o rotura.',
             'motivo.required' => 'Debe registrar el sustento u observación de la auditoría o merma.',
+            'evidencia.image' => 'La evidencia debe ser una imagen válida.',
+            'evidencia.mimes' => 'La evidencia debe estar en formato JPG, PNG o WEBP.',
+            'evidencia.max' => 'La foto de evidencia no debe superar los 2 MB.',
         ]);
 
+        $referenciaEvidencia = null;
+
         try {
-            $mensaje = DB::transaction(function () use ($validated, $request) {
+            $mensaje = DB::transaction(function () use ($validated, $request, &$referenciaEvidencia) {
                 // Bloqueo pesimista (SELECT ... FOR UPDATE): evita condiciones de carrera con Caja
                 $producto = Producto::lockForUpdate()->findOrFail($validated['id_producto']);
                 $stockAnterior = $producto->stock_actual;
@@ -184,6 +191,7 @@ class ControlInventarioController extends Controller
                     }
 
                     $producto->descontarStock($cantidad);
+                    $referenciaEvidencia = 'MERMA-' . now()->format('YmdHis');
 
                     MovimientoInventario::registrar(
                         $producto,
@@ -191,7 +199,7 @@ class ControlInventarioController extends Controller
                         $cantidad,
                         $stockAnterior,
                         $producto->stock_actual,
-                        'MERMA-' . now()->format('YmdHis'),
+                        $referenciaEvidencia,
                         $validated['motivo'],
                         $request->user()->id,
                     );
@@ -213,13 +221,15 @@ class ControlInventarioController extends Controller
                 $producto->save();
 
                 if ($diferencia !== 0) {
+                    $referenciaEvidencia = 'AUD-' . now()->format('YmdHis');
+
                     MovimientoInventario::registrar(
                         $producto,
                         $diferencia > 0 ? MovimientoInventario::TIPO_AJUSTE_POSITIVO : MovimientoInventario::TIPO_AJUSTE_NEGATIVO,
                         abs($diferencia),
                         $stockAnterior,
                         $stockFisico,
-                        'AUD-' . now()->format('YmdHis'),
+                        $referenciaEvidencia,
                         $validated['motivo'],
                         $request->user()->id,
                     );
@@ -237,7 +247,31 @@ class ControlInventarioController extends Controller
             return back()->withInput()->withErrors(['error' => $e->getMessage()]);
         }
 
+        $this->guardarEvidencia($request, $referenciaEvidencia);
+
         return redirect()->route('control-inventario.index')->with('success', $mensaje);
+    }
+
+    /**
+     * Guarda la foto de evidencia de auditoria o merma en public/images/evidencias/{REFERENCIA}.{ext}.
+     */
+    private function guardarEvidencia(Request $request, ?string $referencia): void
+    {
+        if (! $referencia || ! $request->hasFile('evidencia')) {
+            return;
+        }
+
+        $archivo = $request->file('evidencia');
+        $extension = strtolower($archivo->getClientOriginalExtension() ?: $archivo->extension() ?: 'jpg');
+        if ($extension === 'jpeg') {
+            $extension = 'jpg';
+        }
+
+        $directorio = public_path('images/evidencias');
+        File::ensureDirectoryExists($directorio);
+
+        $archivo->move($directorio, "{$referencia}.{$extension}");
+        MovimientoInventario::limpiarCacheEvidencias();
     }
 
     /**

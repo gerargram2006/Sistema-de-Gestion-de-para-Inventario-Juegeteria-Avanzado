@@ -112,6 +112,42 @@ class MovimientoInventario extends Model
         return self::ETIQUETAS_TIPO[$this->tipo] ?? ucfirst(str_replace('_', ' ', $this->tipo));
     }
 
+    /** @var array<string, string>|null */
+    protected static ?array $mapaEvidencias = null;
+
+    /**
+     * Ruta (relativa a public/) de la foto de evidencia asociada a la referencia
+     * del movimiento (public/images/evidencias/{REFERENCIA}.jpg|png|webp).
+     */
+    public function rutaEvidencia(): ?string
+    {
+        if (! $this->referencia) {
+            return null;
+        }
+
+        if (self::$mapaEvidencias === null) {
+            self::$mapaEvidencias = [];
+            $directorio = public_path('images/evidencias');
+
+            if (is_dir($directorio)) {
+                foreach (scandir($directorio) ?: [] as $archivo) {
+                    $ext = strtolower(pathinfo($archivo, PATHINFO_EXTENSION));
+                    if (in_array($ext, ['jpg', 'png', 'webp'], true)) {
+                        $ref = pathinfo($archivo, PATHINFO_FILENAME);
+                        self::$mapaEvidencias[$ref] ??= "images/evidencias/{$archivo}";
+                    }
+                }
+            }
+        }
+
+        return self::$mapaEvidencias[$this->referencia] ?? null;
+    }
+
+    public static function limpiarCacheEvidencias(): void
+    {
+        self::$mapaEvidencias = null;
+    }
+
     public function producto(): BelongsTo
     {
         return $this->belongsTo(Producto::class, 'id_producto', 'id_producto');

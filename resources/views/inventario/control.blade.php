@@ -200,6 +200,12 @@
                                             <span class="font-mono font-semibold text-indigo-700 block">{{ $mov->referencia }}</span>
                                         @endif
                                         <span class="text-gray-600">{{ $mov->motivo ?? '—' }}</span>
+                                        @if ($rutaEvidencia = $mov->rutaEvidencia())
+                                            <a href="{{ asset($rutaEvidencia) }}" target="_blank" rel="noopener"
+                                                class="mt-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] border border-indigo-200 transition">
+                                                <x-icon name="photo" class="w-3.5 h-3.5" /> Ver evidencia
+                                            </a>
+                                        @endif
                                     </td>
                                     <td class="py-3 px-4 text-gray-700">{{ $mov->usuario->name ?? 'Sistema' }}</td>
                                 </tr>
@@ -269,13 +275,14 @@
 
     <!-- Modal Auditoría Física / Registro de Mermas (RF-13, RF-14, RF-15) -->
     <x-modal name="modal-ajuste-kardex" :show="$errors->any()" focusable>
-        <form method="POST" action="{{ route('control-inventario.ajuste') }}" class="p-6 text-left space-y-4"
+        <form method="POST" action="{{ route('control-inventario.ajuste') }}" enctype="multipart/form-data" class="p-6 text-left space-y-4"
             x-data="{
                 operacion: '{{ old('operacion', 'auditoria') }}',
                 productos: @js($productos->map(fn ($p) => ['id' => (string) $p->id_producto, 'stock' => $p->stock_actual, 'minimo' => $p->stock_minimo])->keyBy('id')),
                 productoId: '{{ old('id_producto', '') }}',
                 stockFisico: '{{ old('stock_fisico', '') }}',
                 stockMinimo: '{{ old('stock_minimo', '') }}',
+                previewUrl: null,
                 cargarProducto() {
                     const p = this.productos[this.productoId];
                     if (p) {
@@ -336,6 +343,28 @@
                 <textarea id="adj_motivo" name="motivo" rows="2" maxlength="255" required
                     placeholder="Ej: Conteo cíclico mensual / Caja dañada en exhibición"
                     class="mt-1 block w-full text-sm border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500">{{ old('motivo') }}</textarea>
+            </div>
+
+            <div>
+                <x-input-label for="adj_evidencia" value="Foto de Evidencia (Opcional)" />
+                <div class="mt-1.5 flex items-center gap-4 p-3 rounded-xl border border-dashed border-gray-300 bg-gray-50/70">
+                    <div class="w-16 h-16 rounded-lg bg-white border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
+                        <template x-if="previewUrl">
+                            <img :src="previewUrl" alt="Vista previa de evidencia" class="w-full h-full object-contain p-1">
+                        </template>
+                        <template x-if="!previewUrl">
+                            <x-icon name="photo" class="w-7 h-7 text-gray-300" />
+                        </template>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <input id="adj_evidencia" name="evidencia" type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            @change="const file = $event.target.files[0]; previewUrl = file ? URL.createObjectURL(file) : null;"
+                            class="block w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+                        <p class="text-[11px] text-gray-500 mt-1">Formatos permitidos: JPG, PNG o WEBP (máx. 2 MB).</p>
+                        <x-input-error :messages="$errors->get('evidencia')" class="mt-1" />
+                    </div>
+                </div>
             </div>
 
             <div class="pt-2 flex justify-end gap-3">

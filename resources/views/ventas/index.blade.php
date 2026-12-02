@@ -100,7 +100,7 @@
                                     </td>
                                     <td class="py-3.5 px-4 font-medium text-gray-900">
                                         {{ $v->cliente->nombre ?? 'Clientes Varios' }}
-                                        <div class="text-[11px] text-gray-400 font-mono">DNI: {{ $v->cliente->dni ?? '-' }}</div>
+                                        <div class="text-[11px] text-gray-400 font-mono">DNI/RUC: {{ $v->cliente->dni ?? '-' }}</div>
                                     </td>
                                     <td class="py-3.5 px-4 text-gray-600 text-xs">
                                         {{ $v->usuario->name ?? 'Usuario' }}

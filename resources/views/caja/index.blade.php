@@ -130,7 +130,7 @@
                                             <span class="font-bold text-gray-800">{{ $ticket->cliente->nombre ?? 'Clientes Varios' }}</span>
                                         </div>
                                         <div class="flex justify-between">
-                                            <span class="text-gray-500">DNI:</span>
+                                            <span class="text-gray-500">DNI/RUC:</span>
                                             <span class="font-mono text-gray-700">{{ $ticket->cliente->dni ?? '-' }}</span>
                                         </div>
                                         <div class="flex justify-between">
@@ -188,7 +188,7 @@
                                             <div class="bg-gray-50 p-4 rounded-xl mb-4 space-y-1.5 text-xs">
                                                 <div class="flex justify-between">
                                                     <span class="text-gray-500">Cliente:</span>
-                                                    <span class="font-bold text-gray-800">{{ $ticket->cliente->nombre }} (DNI: {{ $ticket->cliente->dni }})</span>
+                                                    <span class="font-bold text-gray-800">{{ $ticket->cliente->nombre }} (DNI/RUC: {{ $ticket->cliente->dni }})</span>
                                                 </div>
                                                 <div class="flex justify-between text-sm font-extrabold text-gray-900 pt-1 border-t border-gray-200">
                                                     <span>Monto Total a Pagar:</span>

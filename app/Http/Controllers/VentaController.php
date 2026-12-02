@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class VentaController extends Controller
@@ -123,7 +124,7 @@ class VentaController extends Controller
             DB::commit();
 
             return redirect()->route('ventas.show', $venta->id_venta)
-                ->with('success', "Ticket {$venta->codigo_venta} emitido correctamente por S/ " . number_format($total, 2) . ". Dirigirse a Caja para efectuar el cobro.");
+                ->with('success', "Ticket {$venta->codigo_venta} emitido correctamente por S/ ".number_format($total, 2).'. Dirigirse a Caja para efectuar el cobro.');
         } catch (\Throwable $e) {
             DB::rollBack();
             report($e);
@@ -158,6 +159,7 @@ class VentaController extends Controller
     public function show(Venta $venta): View
     {
         $venta->load(['cliente', 'usuario', 'detalles.producto']);
+
         return view('ventas.show', compact('venta'));
     }
 
@@ -214,10 +216,21 @@ class VentaController extends Controller
     public function storeCliente(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'dni' => 'required|digits:8|unique:clientes,dni',
-            'nombre' => 'required|string|max:100',
-            'telefono' => 'nullable|string|max:15',
-            'email' => 'nullable|email|max:100',
+            'dni' => [
+                'required',
+                'string',
+                'regex:/^(?:\d{8}|(?:10|15|17|20)\d{9})$/',
+                Rule::unique('clientes', 'dni'),
+            ],
+            'nombre' => ['required', 'string', 'max:100', 'regex:/^[\pL\pM\pN\s.,\'\-]+$/u'],
+            'telefono' => ['nullable', 'string', 'max:15', 'regex:/^[0-9+\-\s()]+$/'],
+            'email' => ['nullable', 'email', 'max:100'],
+        ], [
+            'dni.required' => 'Ingrese el DNI o RUC del cliente.',
+            'dni.regex' => 'El documento debe ser un DNI de 8 dígitos o un RUC válido de 11 dígitos.',
+            'dni.unique' => 'Ya existe un cliente con ese DNI o RUC.',
+            'nombre.regex' => 'El nombre o razón social solo puede contener letras, números, espacios y los signos . , - \'.',
+            'telefono.regex' => 'El teléfono solo puede contener números, espacios y los signos + - ( ).',
         ]);
 
         $cliente = Cliente::create([

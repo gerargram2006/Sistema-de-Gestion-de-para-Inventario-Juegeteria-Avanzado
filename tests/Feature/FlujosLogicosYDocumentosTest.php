@@ -76,6 +76,27 @@ class FlujosLogicosYDocumentosTest extends TestCase
         $this->assertDatabaseHas('clientes', ['dni' => '73112233', 'nombres' => 'Sofía Quispe']);
     }
 
+    public function test_registro_rapido_de_cliente_rechaza_caracteres_especiales_en_el_nombre(): void
+    {
+        $this->actingAs($this->admin)->postJson('/ventas/cliente', [
+            'dni' => '73112244',
+            'nombre' => 'Toy%·"&/Store',
+        ])->assertJsonValidationErrors('nombre');
+
+        $this->assertDatabaseMissing('clientes', ['dni' => '73112244']);
+    }
+
+    public function test_registro_rapido_de_cliente_acepta_ruc_de_11_digitos(): void
+    {
+        $this->actingAs($this->admin)->postJson('/ventas/cliente', [
+            'dni' => '20123456789',
+            'nombre' => 'Importaciones Andinas S.A.C.',
+        ])->assertCreated()
+            ->assertJsonPath('cliente.dni', '20123456789');
+
+        $this->assertDatabaseHas('clientes', ['dni' => '20123456789']);
+    }
+
     public function test_se_puede_anular_ticket_pendiente_pero_no_uno_pagado(): void
     {
         $this->actingAs($this->admin)->post('/ventas', [

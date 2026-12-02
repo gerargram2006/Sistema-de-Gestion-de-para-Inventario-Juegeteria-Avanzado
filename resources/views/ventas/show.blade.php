@@ -54,7 +54,7 @@
                     <div>
                         <span class="text-gray-400 font-semibold block uppercase">Cliente</span>
                         <span class="font-bold text-gray-800 text-sm">{{ $venta->cliente->nombre ?? 'Clientes Varios' }}</span>
-                        <span class="text-gray-500 block">DNI: {{ $venta->cliente->dni ?? '-' }}</span>
+                        <span class="text-gray-500 block">DNI/RUC: {{ $venta->cliente->dni ?? '-' }}</span>
                     </div>
 
                     <div class="text-right">

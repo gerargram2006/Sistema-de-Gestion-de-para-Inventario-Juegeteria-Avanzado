@@ -5,7 +5,7 @@
                 <h2 class="font-bold text-2xl text-gray-800 leading-tight flex items-center gap-2">
                     <x-icon name="users" class="w-7 h-7 text-indigo-600" /> {{ __('Clientes e Historial de Compras') }}
                 </h2>
-                <p class="text-sm text-gray-500 mt-1">RF-27: Consulta de clientes registrados por DNI y seguimiento de compras realizadas.</p>
+                <p class="text-sm text-gray-500 mt-1">RF-27: Consulta de clientes registrados por DNI/RUC y seguimiento de compras realizadas.</p>
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('ventas.pos') }}"
@@ -29,7 +29,7 @@
                             <x-icon name="magnifying-glass" class="w-4 h-4" />
                         </span>
                         <input type="text" name="buscar" value="{{ $buscar }}"
-                            placeholder="Buscar cliente por DNI o nombre..."
+                            placeholder="Buscar cliente por DNI, RUC o nombre..."
                             class="w-full pl-9 pr-4 py-2 text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 shadow-sm" />
                     </div>
                     <button type="submit" class="w-full sm:w-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition">
@@ -48,7 +48,7 @@
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr class="bg-gray-50/75 border-b border-gray-200 text-xs uppercase font-semibold text-gray-500 tracking-wider">
-                                <th class="py-3.5 px-4">DNI</th>
+                                <th class="py-3.5 px-4">DNI / RUC</th>
                                 <th class="py-3.5 px-4">Cliente</th>
                                 <th class="py-3.5 px-4">Contacto</th>
                                 <th class="py-3.5 px-4 text-center">Tickets</th>

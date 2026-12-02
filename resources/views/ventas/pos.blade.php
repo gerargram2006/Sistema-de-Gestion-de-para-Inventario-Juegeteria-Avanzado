@@ -144,16 +144,44 @@
                             </span>
                         </div>
 
-                        <!-- Selector de Cliente -->
+                        <!-- Buscador de Cliente por DNI/RUC o nombre -->
                         <div>
-                            <label for="id_cliente" class="block text-xs font-semibold text-gray-700 uppercase mb-1">Cliente</label>
-                            <select id="id_cliente" name="id_cliente" x-model="selectedClient" required
-                                class="w-full text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 shadow-sm">
-                                <template x-for="cli in clients" :key="cli.id_cliente">
-                                    <option :value="String(cli.id_cliente)" :selected="String(cli.id_cliente) === String(selectedClient)"
-                                        x-text="cli.nombre + ' (DNI: ' + cli.dni + ')'"></option>
-                                </template>
-                            </select>
+                            <label for="clientSearch" class="block text-xs font-semibold text-gray-700 uppercase mb-1">Cliente (DNI / RUC)</label>
+                            <div class="relative" @click.outside="clientDropdown = false">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                                    <x-icon name="magnifying-glass" class="w-4 h-4" />
+                                </span>
+                                <input type="text" id="clientSearch" x-model="clientSearch"
+                                    @focus="clientDropdown = true" @input="clientDropdown = true" @keydown.escape="clientDropdown = false"
+                                    @keydown.enter.prevent="filteredClients.length && selectClient(filteredClients[0])"
+                                    autocomplete="off" placeholder="Buscar por DNI, RUC o nombre..."
+                                    class="w-full pl-9 pr-4 py-2 text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 shadow-sm" />
+                                <input type="hidden" name="id_cliente" :value="selectedClient" required>
+
+                                <div x-show="clientDropdown" x-cloak
+                                    class="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-lg">
+                                    <template x-for="cli in filteredClients" :key="cli.id_cliente">
+                                        <button type="button" @click="selectClient(cli)"
+                                            class="w-full text-left px-3 py-2 hover:bg-indigo-50 transition border-b border-gray-100 last:border-0">
+                                            <span class="block text-sm font-semibold text-gray-800 truncate" x-text="cli.nombre"></span>
+                                            <span class="block text-[11px] font-mono text-gray-500" x-text="'DNI/RUC: ' + cli.dni"></span>
+                                        </button>
+                                    </template>
+                                    <div x-show="filteredClients.length === 0" class="px-3 py-3 text-xs text-gray-500 text-center">
+                                        No se encontraron clientes con ese DNI, RUC o nombre.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div x-show="selectedClientData" class="mt-2 flex items-center justify-between gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2">
+                                <div class="min-w-0">
+                                    <span class="block text-sm font-semibold text-gray-900 truncate" x-text="selectedClientData?.nombre"></span>
+                                    <span class="block text-[11px] font-mono text-gray-500" x-text="'DNI/RUC: ' + (selectedClientData?.dni ?? '')"></span>
+                                </div>
+                                <button type="button" @click="clientSearch = ''; clientDropdown = true" class="text-[11px] font-semibold text-indigo-700 hover:underline shrink-0">
+                                    Cambiar
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Tipo de Comprobante -->
@@ -273,8 +301,8 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
                     <div>
-                        <x-input-label for="cli_dni" :value="__('DNI (8 dígitos)')" />
-                        <x-text-input id="cli_dni" name="dni" x-model="nuevoCliente.dni" type="text" maxlength="8" inputmode="numeric" placeholder="Ej: 71234567" class="mt-1 block w-full font-mono text-sm" required />
+                        <x-input-label for="cli_dni" :value="__('DNI (8 dígitos) o RUC (11 dígitos)')" />
+                        <x-text-input id="cli_dni" name="dni" x-model="nuevoCliente.dni" type="text" maxlength="11" inputmode="numeric" placeholder="Ej: 71234567 o 20123456789" class="mt-1 block w-full font-mono text-sm" required />
                     </div>
 
                     <div>
@@ -320,6 +348,8 @@
                 search: '',
                 selectedCategory: '',
                 selectedClient: String(@js(session('nuevo_cliente_id', $clientes->first()->id_cliente ?? ''))),
+                clientSearch: '',
+                clientDropdown: false,
                 tipoComprobante: 'boleta',
                 cart: [],
                 nuevoCliente: { dni: '', nombre: '', telefono: '', email: '' },
@@ -353,6 +383,8 @@
                         this.clients.push(data.cliente);
                         this.clients.sort((a, b) => a.nombre.localeCompare(b.nombre));
                         this.selectedClient = String(data.cliente.id_cliente);
+                        this.clientSearch = '';
+                        this.clientDropdown = false;
                         this.nuevoCliente = { dni: '', nombre: '', telefono: '', email: '' };
                         this.clienteSuccess = data.message || 'Cliente registrado y seleccionado.';
                         this.$dispatch('close-modal', 'modal-nuevo-cliente');
@@ -361,6 +393,28 @@
                     } finally {
                         this.guardandoCliente = false;
                     }
+                },
+
+                get filteredClients() {
+                    const query = this.clientSearch.trim().toLowerCase();
+                    const coincidencias = query === ''
+                        ? this.clients
+                        : this.clients.filter(cli =>
+                            String(cli.dni).includes(query) ||
+                            (cli.nombre || '').toLowerCase().includes(query)
+                        );
+
+                    return coincidencias.slice(0, 40);
+                },
+
+                get selectedClientData() {
+                    return this.clients.find(cli => String(cli.id_cliente) === String(this.selectedClient)) || null;
+                },
+
+                selectClient(cliente) {
+                    this.selectedClient = String(cliente.id_cliente);
+                    this.clientSearch = '';
+                    this.clientDropdown = false;
                 },
 
                 get filteredProducts() {

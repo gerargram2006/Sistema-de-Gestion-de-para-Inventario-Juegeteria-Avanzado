@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [VentaController::class, 'index'])->name('index');
         Route::get('/pos', [VentaController::class, 'pos'])->name('pos');
         Route::get('/clientes', [VentaController::class, 'clientes'])->name('clientes');
+        Route::patch('/clientes/{cliente}/estado', [VentaController::class, 'cambiarEstadoCliente'])->name('clientes.estado');
         Route::post('/', [VentaController::class, 'store'])->name('store');
         Route::post('/cliente', [VentaController::class, 'storeCliente'])->name('cliente.store');
         Route::patch('/{venta}/anular', [VentaController::class, 'anular'])->name('anular');

@@ -22,6 +22,7 @@ class VentaController extends Controller
     public function pos(): View
     {
         $clientes = Cliente::select(['id_cliente', 'dni', 'nombres'])
+            ->where('estado', 'activo')
             ->orderBy('nombres')
             ->get();
 
@@ -191,6 +192,7 @@ class VentaController extends Controller
     public function clientes(Request $request): View
     {
         $buscar = trim((string) $request->query('buscar'));
+        $estado = (string) $request->query('estado', 'todos');
 
         $clientes = Cliente::query()
             ->withCount('ventas')
@@ -202,11 +204,35 @@ class VentaController extends Controller
                         ->orWhere('dni', 'like', "%{$buscar}%");
                 });
             })
+            ->when($estado === 'activos', fn ($query) => $query->where('estado', 'activo'))
+            ->when($estado === 'inactivos', fn ($query) => $query->where('estado', 'inactivo'))
             ->orderBy('nombres')
             ->paginate(12)
             ->withQueryString();
 
-        return view('ventas.clientes', compact('clientes', 'buscar'));
+        return view('ventas.clientes', compact('clientes', 'buscar', 'estado'));
+    }
+
+    /**
+     * Da de baja o reactiva un cliente. La baja es logica porque las ventas
+     * historicas referencian al cliente; al inactivarlo deja de aparecer en
+     * el punto de venta.
+     */
+    public function cambiarEstadoCliente(Cliente $cliente): RedirectResponse
+    {
+        if ($cliente->dni === '00000000') {
+            return back()->withErrors(['estado' => 'El cliente genérico "Clientes Varios" no puede darse de baja.']);
+        }
+
+        $cliente->update([
+            'estado' => $cliente->estaActivo() ? 'inactivo' : 'activo',
+        ]);
+
+        $accion = $cliente->estaActivo()
+            ? 'reactivado y vuelve a estar disponible en el punto de venta'
+            : 'dado de baja: ya no aparece en el punto de venta';
+
+        return back()->with('success', "Cliente {$cliente->nombres} {$accion}.");
     }
 
     /**

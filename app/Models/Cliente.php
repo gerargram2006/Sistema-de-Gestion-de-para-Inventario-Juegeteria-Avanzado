@@ -12,6 +12,7 @@ class Cliente extends Model
     use HasFactory;
 
     protected $table = 'clientes';
+
     protected $primaryKey = 'id_cliente';
 
     protected $fillable = [
@@ -46,6 +47,11 @@ class Cliente extends Model
     public function setEmailAttribute($value): void
     {
         $this->attributes['correo'] = $value;
+    }
+
+    public function estaActivo(): bool
+    {
+        return ($this->attributes['estado'] ?? 'activo') === 'activo';
     }
 
     public function ventas(): HasMany

@@ -97,6 +97,39 @@ class FlujosLogicosYDocumentosTest extends TestCase
         $this->assertDatabaseHas('clientes', ['dni' => '20123456789']);
     }
 
+    public function test_se_puede_dar_de_baja_y_reactivar_un_cliente_sin_eliminar_su_historial(): void
+    {
+        $this->actingAs($this->admin)
+            ->patch("/ventas/clientes/{$this->cliente->id_cliente}/estado")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('inactivo', $this->cliente->fresh()->estado);
+        $this->assertDatabaseHas('clientes', ['id_cliente' => $this->cliente->id_cliente]);
+
+        $this->flushSession();
+
+        $this->actingAs($this->admin)->get('/ventas/pos')
+            ->assertOk()
+            ->assertDontSee($this->cliente->nombres);
+
+        $this->actingAs($this->admin)
+            ->patch("/ventas/clientes/{$this->cliente->id_cliente}/estado")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('activo', $this->cliente->fresh()->estado);
+    }
+
+    public function test_el_cliente_generico_no_puede_darse_de_baja(): void
+    {
+        $generico = Cliente::create(['dni' => '00000000', 'nombres' => 'Clientes Varios', 'estado' => 'activo']);
+
+        $this->actingAs($this->admin)
+            ->patch("/ventas/clientes/{$generico->id_cliente}/estado")
+            ->assertSessionHasErrors('estado');
+
+        $this->assertSame('activo', $generico->fresh()->estado);
+    }
+
     public function test_se_puede_anular_ticket_pendiente_pero_no_uno_pagado(): void
     {
         $this->actingAs($this->admin)->post('/ventas', [

@@ -347,7 +347,7 @@
                 categories: categoriesList,
                 search: '',
                 selectedCategory: '',
-                selectedClient: String(@js(session('nuevo_cliente_id', $clientes->first()->id_cliente ?? ''))),
+                selectedClient: String(@js(session('nuevo_cliente_id', $clientes->first()?->id_cliente ?? ''))),
                 clientSearch: '',
                 clientDropdown: false,
                 tipoComprobante: 'boleta',

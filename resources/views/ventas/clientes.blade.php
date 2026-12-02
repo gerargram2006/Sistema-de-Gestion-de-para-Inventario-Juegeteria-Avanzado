@@ -22,6 +22,23 @@
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (session('success'))
+                <div class="p-4 bg-emerald-50 border-l-4 border-emerald-500 rounded-r-lg shadow-sm">
+                    <p class="text-sm text-emerald-800 font-medium">{{ session('success') }}</p>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg shadow-sm">
+                    <p class="text-sm text-red-800 font-semibold mb-1">No se pudo actualizar el cliente:</p>
+                    <ul class="list-disc list-inside text-xs text-red-700 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                 <form method="GET" action="{{ route('ventas.clientes') }}" class="flex flex-col sm:flex-row gap-3 items-center">
                     <div class="flex-1 relative w-full">
@@ -32,6 +49,11 @@
                             placeholder="Buscar cliente por DNI, RUC o nombre..."
                             class="w-full pl-9 pr-4 py-2 text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 shadow-sm" />
                     </div>
+                    <select name="estado" class="w-full sm:w-auto text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 shadow-sm">
+                        <option value="todos" @selected($estado === 'todos')>Todos</option>
+                        <option value="activos" @selected($estado === 'activos')>Activos</option>
+                        <option value="inactivos" @selected($estado === 'inactivos')>Inactivos</option>
+                    </select>
                     <button type="submit" class="w-full sm:w-auto px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold shadow-sm transition">
                         Buscar
                     </button>
@@ -54,11 +76,13 @@
                                 <th class="py-3.5 px-4 text-center">Tickets</th>
                                 <th class="py-3.5 px-4 text-right">Total Pagado</th>
                                 <th class="py-3.5 px-4">Últimas Compras</th>
+                                <th class="py-3.5 px-4 text-center">Estado</th>
+                                <th class="py-3.5 px-4 text-center">Acciones</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @forelse ($clientes as $cliente)
-                                <tr class="hover:bg-gray-50/60">
+                                <tr class="hover:bg-gray-50/60 {{ $cliente->estaActivo() ? '' : 'bg-gray-50/40' }}">
                                     <td class="py-3.5 px-4 font-mono font-bold text-gray-700 text-xs">{{ $cliente->dni }}</td>
                                     <td class="py-3.5 px-4 font-semibold text-gray-900">{{ $cliente->nombres }}</td>
                                     <td class="py-3.5 px-4 text-xs text-gray-600">
@@ -85,10 +109,36 @@
                                             </div>
                                         @endif
                                     </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        @if ($cliente->estaActivo())
+                                            <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">Activo</span>
+                                        @else
+                                            <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-gray-200 text-gray-600">Inactivo</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                        @if ($cliente->dni === '00000000')
+                                            <span class="text-[11px] text-gray-400 font-medium" title="Cliente genérico requerido por el POS">Genérico</span>
+                                        @else
+                                            <form method="POST" action="{{ route('ventas.clientes.estado', $cliente) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                @if ($cliente->estaActivo())
+                                                    <button type="submit" class="text-rose-600 hover:text-rose-900 font-medium text-xs bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-md transition">
+                                                        Dar de baja
+                                                    </button>
+                                                @else
+                                                    <button type="submit" class="text-emerald-700 hover:text-emerald-900 font-medium text-xs bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-md transition">
+                                                        Reactivar
+                                                    </button>
+                                                @endif
+                                            </form>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="py-12 text-center text-gray-500">
+                                    <td colspan="8" class="py-12 text-center text-gray-500">
                                         No se encontraron clientes para el criterio ingresado.
                                     </td>
                                 </tr>
